@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Management Dashboard</title>
+  <!-- Firebase disabled: removed initialization to avoid launching Firestore in this environment -->
+  <link rel="stylesheet" href="style.css" />
+  <!-- Frappe Gantt (lightweight client-side Gantt) -->
+  <link rel="stylesheet" href="https://unpkg.com/frappe-gantt/dist/frappe-gantt.min.css" />
+  <script src="https://unpkg.com/frappe-gantt/dist/frappe-gantt.min.js"></script>
+</head>
+<body>
+
+  <div class="dashboard">
+
+    <!-- LEFT PANEL: Users + Add Project -->
+    <div class="panel left-panel">
+      <div class="panel-header">
+        <h3>User Management</h3>
+        <button id="toggleLeft" class="collapse-btn" aria-label="Collapse left panel">◀</button>
+      </div>
+
+      <div class="section">
+        <label for="newUser">Add User</label>
+        <div class="row">
+          <input id="newUser" type="text" placeholder="User name" aria-label="New user name" />
+          <button id="addUserBtn">Add</button>
+        </div>
+
+        <div class="section">
+          <label for="sessionName">Project Sessions</label>
+          <div class="row">
+            <input id="sessionName" type="text" placeholder="Session name" />
+            <button id="saveSessionBtn">Save</button>
+          </div>
+
+          <label for="sessionList">Saved Sessions</label>
+          <select id="sessionList" aria-label="Saved sessions"></select>
+
+          <button id="loadSessionBtn" class="secondary">Load Session</button>
+        </div>
+
+      </div>
+    </div>
+   
+
+    <!-- CENTER COLUMN: GANTT + TRACKER -->
+    <div class="center-column">
+      <!-- GANTT PANEL -->
+      <div id="ganttPanel" class="panel gantt-panel">
+        <div class="panel-header">
+          <h3>Gantt Chart</h3>
+        </div>
+        <div id="ganttWrapper" class="gantt-container" aria-live="polite"></div>
+        <!-- centered bottom handle: click to collapse/expand, drag to resize -->
+        <div id="ganttHandle" class="gantt-handle" role="separator" aria-orientation="horizontal" aria-label="Resize Gantt panel" title="Drag to resize / click to collapse"></div>
+      </div>
+
+      <!-- PROJECT TRACKER (fixed bottom, resizable) -->
+      <div id="trackerPanel" class="panel center-panel">
+        <div id="trackerHandle" class="tracker-handle" role="separator" aria-orientation="vertical" aria-label="Resize project tracker" title="Drag to resize"></div>
+        <h3>Project Tracker</h3>
+        <div class="tracker-actions" style="display:flex;gap:8px;margin-top:8px;">
+          <button id="exportJsonBtn">Export JSON</button>
+          <button id="exportCsvBtn">Export CSV</button>
+          <button id="clearProjectsBtn" class="secondary">Clear All</button>
+          <button id="showGanttBtn" class="secondary">Show Gantt Data</button>
+        </div>
+        
+        <div class="project-table-wrapper">
+          <table class="project-table">
+            <thead>
+              <tr>
+                <th>Project</th>
+                <th>Assigned</th>
+                <th>Start</th>
+                <th>End</th>
+                <th>Status</th>
+                <th>%</th>
+                <th></th>
+              </tr>
+            </thead>
+
+            <!-- ✅ INPUT ROW INSIDE THE TABLE -->
+            <tbody id="inputRow">
+              <tr class="input-row">
+                <td><label for="inProject" class="sr-only">Project</label><input id="inProject" type="text" placeholder="Project name" /></td>
+
+                <td>
+                  <label for="inAssigned" class="sr-only">Assigned</label>
+                  <input id="inAssigned" list="assignedDatalist" placeholder="Select or type" aria-label="Assigned user" />
+                  <datalist id="assignedDatalist"></datalist>
+                </td>
+
+                <td><label for="inStart" class="sr-only">Start</label><input id="inStart" type="date" /></td>
+                <td><label for="inEnd" class="sr-only">End</label><input id="inEnd" type="date" /></td>
+
+                <td>
+                  <label for="inStatus" class="sr-only">Status</label>
+                  <select id="inStatus">
+                    <option value="Not Started">Not Started</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Completed">Completed</option>
+                  </select>
+                </td>
+
+                <td><label for="inPercent" class="sr-only">Percent</label><input id="inPercent" type="number" min="0" max="100" value="0" /></td>
+
+                <td>
+                  <button id="addProjectBtn">Add</button>
+                </td>
+              </tr>
+            </tbody>
+
+            <!-- ✅ PROJECT ROWS WILL BE APPENDED HERE -->
+            <tbody id="projectTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <!-- end center-column -->
+
+    <!-- RIGHT PANEL: IMAGE PREVIEW -->
+    <div class="preview-wrapper">
+      <div class="preview-panel right-panel" id="previewPanel">
+        <div class="preview-header">
+          <h3>Preview</h3>
+          <div class="row">
+            <label for="imageInput" class="sr-only">Upload image</label>
+            <input id="imageInput" type="file" accept="image/*" aria-label="Upload image" />
+            <button id="togglePreview" class="secondary">Hide</button>
+            <button id="uploadFileBtn" class="secondary" aria-label="Upload selected file">Upload</button>
+            <button id="togglePreviewRight" class="collapse-btn" aria-label="Collapse preview to right">▶</button>
+          </div>
+        </div>
+
+        <div class="preview-body">
+          <div id="uploadStatus" class="placeholder" aria-live="polite"></div>
+          <div class="upload-progress" id="uploadProgress" aria-hidden="true">
+            <div class="bar" id="uploadProgressBar" style="width:0%"></div>
+          </div>
+           <div id="previewPlaceholder" class="placeholder">
+             Upload an image to preview
+           </div>
+           <img id="previewImage" style="display:none;" />
+         </div>
+      </div>
+
+      <div class="drag-handle" id="dragHandle"></div>
+    </div>
+
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

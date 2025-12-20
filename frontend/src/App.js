@@ -1,0 +1,289 @@
+import React, { useState, useEffect } from 'react';
+import UserPanel from './components/UserPanel';
+import SessionPanel from './components/SessionPanel';
+import GanttPanel from './components/GanttPanel';
+import ProjectTracker from './components/ProjectTracker';
+import PreviewPanel from './components/PreviewPanel';
+import sessionService from './services/sessionService';
+import './firebase'; // Initialize Firebase on app load
+
+function App() {
+  const [users, setUsers] = useState([]);
+  const [projects, setProjects] = useState([]);
+  const [sessions, setSessions] = useState([]);
+  const [currentSession, setCurrentSession] = useState(null);
+  const [leftCollapsed, setLeftCollapsed] = useState(false);
+  const [rightCollapsed, setRightCollapsed] = useState(false);
+  const [ganttCollapsed, setGanttCollapsed] = useState(false);
+
+  // Load initial data from Firebase/localStorage
+  useEffect(() => {
+    const loadInitialData = async () => {
+      // Load users from Firebase
+      const loadedUsers = await sessionService.loadUsers();
+      if (loadedUsers.length > 0) {
+        setUsers(loadedUsers);
+      }
+
+      const savedLeftCollapsed = localStorage.getItem('leftCollapsed') === '1';
+      setLeftCollapsed(savedLeftCollapsed);
+
+      // Load available sessions
+      const sessionNames = await sessionService.getAllSessions();
+      setSessions(sessionNames);
+    };
+    
+    loadInitialData();
+  }, []);
+
+  // Save users to Firebase/localStorage whenever they change
+  useEffect(() => {
+    if (users.length > 0) {
+      sessionService.saveUsers(users);
+    }
+  }, [users]);
+
+  // Save left panel collapse state
+  useEffect(() => {
+    localStorage.setItem('leftCollapsed', leftCollapsed ? '1' : '0');
+  }, [leftCollapsed]);
+
+  // Auto-save projects when they change if there's an active session
+  useEffect(() => {
+    if (!currentSession || projects.length === 0) return;
+
+    const autoSaveTimer = setTimeout(async () => {
+      const sessionData = {
+        projects: projects,
+        timestamp: Date.now()
+      };
+
+      try {
+        await sessionService.saveSession(currentSession, sessionData);
+        console.log(`Auto-saved to session: ${currentSession}`);
+      } catch (error) {
+        console.error('Auto-save failed:', error);
+      }
+    }, 1000); // Debounce: wait 1 second after last change before saving
+
+    return () => clearTimeout(autoSaveTimer);
+  }, [projects, currentSession]);
+
+  const handleSaveSession = async (sessionName) => {
+    // Save complete project objects instead of just row data
+    const sessionData = {
+      projects: projects,
+      timestamp: Date.now()
+    };
+
+    await sessionService.saveSession(sessionName, sessionData);
+    
+    // Set as current active session for auto-save
+    setCurrentSession(sessionName);
+    
+    // Update sessions list
+    const sessionNames = await sessionService.getAllSessions();
+    setSessions(sessionNames);
+    
+    alert(`Session "${sessionName}" saved with ${projects.length} projects!\nAuto-save enabled.`);
+  };
+
+  const handleLoadSession = async (sessionName) => {
+    const sessionData = await sessionService.loadSession(sessionName);
+    
+    if (sessionData) {
+      // Handle both old format (array of rows) and new format (object with projects)
+      let loadedProjects;
+      if (Array.isArray(sessionData)) {
+        // Old format: array of row data
+        loadedProjects = sessionData.map((row, idx) => ({
+          id: Date.now() + idx,
+          name: row[0] || '',
+          assigned: row[1] || '',
+          start: row[2] || '',
+          end: row[3] || '',
+          status: row[4] || 'Active',
+          percent: parseInt(row[5]) || 0,
+          subActivities: []
+        }));
+      } else {
+        // New format: object with projects array
+        loadedProjects = sessionData.projects || [];
+      }
+      
+      setProjects(loadedProjects);
+      // Set as current active session for auto-save
+      setCurrentSession(sessionName);
+      alert(`Session "${sessionName}" loaded with ${loadedProjects.length} projects!\nAuto-save enabled.`);
+    } else {
+      alert(`Session "${sessionName}" not found.`);
+    }
+  };
+
+  return (
+    <>
+      {/* Top Navigation Bar */}
+      <div style={{ 
+        position: 'fixed', 
+        top: 0, 
+        left: 0, 
+        right: 0, 
+        height: '50px',
+        background: 'linear-gradient(135deg, #1e293b, #0f172a)',
+        borderBottom: '2px solid #334155',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        padding: '0 20px',
+        zIndex: 100,
+        boxShadow: '0 2px 8px rgba(0,0,0,0.3)'
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <span style={{ fontSize: '24px' }}>📊</span>
+          <h1 style={{ margin: 0, fontSize: '20px', color: '#e5e7eb', fontWeight: 600 }}>ManPro Dashboard</h1>
+          {currentSession && (
+            <span style={{ 
+              padding: '4px 12px', 
+              background: 'linear-gradient(135deg, #065f46, #047857)', 
+              borderRadius: '6px', 
+              fontSize: '13px', 
+              fontWeight: 500,
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px'
+            }}>
+              <span style={{ color: '#6ee7b7' }}>●</span>
+              {currentSession}
+              <span style={{ fontSize: '11px', color: '#86efac' }}>(auto-save)</span>
+            </span>
+          )}
+        </div>
+        <div style={{ display: 'flex', gap: '8px' }}>
+          <a 
+            href="http://localhost:5173" 
+            target="_blank" 
+            rel="noopener noreferrer"
+            style={{ 
+              padding: '8px 16px', 
+              background: 'linear-gradient(135deg, #8b5cf6, #7c3aed)', 
+              color: 'white', 
+              border: 'none', 
+              borderRadius: '8px', 
+              cursor: 'pointer', 
+              fontWeight: 600, 
+              fontSize: '14px', 
+              textDecoration: 'none', 
+              display: 'flex', 
+              alignItems: 'center', 
+              gap: '6px',
+              transition: 'transform 0.2s'
+            }}
+            onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.05)'}
+            onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
+          >
+            🤖 TeachAI
+          </a>
+          <a 
+            href="http://localhost:3001" 
+            target="_blank" 
+            rel="noopener noreferrer"
+            style={{ 
+              padding: '8px 16px', 
+              background: 'linear-gradient(135deg, #7e22ce, #6366f1)', 
+              color: 'white', 
+              border: 'none', 
+              borderRadius: '8px', 
+              cursor: 'pointer', 
+              fontWeight: 600, 
+              fontSize: '14px', 
+              textDecoration: 'none', 
+              display: 'flex', 
+              alignItems: 'center', 
+              gap: '6px',
+              transition: 'transform 0.2s'
+            }}
+            onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.05)'}
+            onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
+          >
+            🔄 AI Workflow Tool
+          </a>
+        </div>
+      </div>
+
+      <div className="dashboard" style={{ marginTop: '65px', paddingTop: '10px' }}>
+        {/* Left Panel - Users & Sessions */}
+        <div>
+          <UserPanel
+            users={users}
+            setUsers={setUsers}
+            collapsed={leftCollapsed}
+            setCollapsed={setLeftCollapsed}
+          />
+          {!leftCollapsed && (
+            <div className="panel left-panel" style={{ marginTop: '12px' }}>
+              <SessionPanel
+                sessions={sessions}
+                onSave={handleSaveSession}
+                onLoad={handleLoadSession}
+                currentSession={currentSession}
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Center Column - Gantt & Tracker */}
+        <div className="center-column">
+          <GanttPanel
+            projects={projects}
+            collapsed={ganttCollapsed}
+            setCollapsed={setGanttCollapsed}
+          />
+
+          <ProjectTracker
+            projects={projects}
+            setProjects={setProjects}
+            users={users}
+          />
+        </div>
+      </div>
+
+      {/* Collapse button for preview panel */}
+      <button
+        className="preview-toggle-btn"
+        onClick={() => setRightCollapsed(!rightCollapsed)}
+        aria-label="Toggle preview panel"
+        style={{
+          position: 'fixed',
+          right: rightCollapsed ? '12px' : '352px',
+          top: '50%',
+          transform: 'translateY(-50%)',
+          background: '#1f2937',
+          border: '1px solid #374151',
+          color: '#9ca3af',
+          cursor: 'pointer',
+          fontSize: '18px',
+          padding: '12px 8px',
+          width: '32px',
+          height: '64px',
+          borderRadius: '8px 0 0 8px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 51,
+          transition: 'right 0.25s ease',
+          boxShadow: '-2px 0 8px rgba(0,0,0,0.3)'
+        }}
+      >
+        {rightCollapsed ? '◀' : '▶'}
+      </button>
+
+      {/* Right Panel - Preview - Fixed to right side */}
+      <PreviewPanel
+        collapsed={rightCollapsed}
+        setCollapsed={setRightCollapsed}
+      />
+    </>
+  );
+}
+
+export default App;

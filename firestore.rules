@@ -1,0 +1,15 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ManPro Data - Organized by collection type
+    match /manpro/{collectionType}/{documentId} {
+      // collectionType can be: sessions, projects, users, settings
+      allow read, write: if true; // TODO: Add authentication in production
+    }
+    
+    // AI Workflow diagrams (existing - keep separate)
+    match /diagrams/{diagramId} {
+      allow read, write: if true;
+    }
+  }
+}

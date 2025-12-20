@@ -1,0 +1,13 @@
+{
+  "name": "manpro-backend",
+  "version": "1.0.0",
+  "description": "Backend services for ManPro project management",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"No tests yet\" && exit 0"
+  },
+  "keywords": ["project-management", "services"],
+  "author": "",
+  "license": "MIT"
+}

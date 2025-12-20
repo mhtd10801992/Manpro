@@ -1,0 +1,16 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // ManPro Data Storage - Organized by data type
+    match /manpro/{dataType}/{fileId} {
+      // dataType can be: images, sessions, exports, documents
+      allow read: if true;
+      allow write: if true; // TODO: Add authentication in production
+    }
+    
+    // AI Workflow diagrams (existing - keep separate)
+    match /diagrams/{diagramId} {
+      allow read, write: if true;
+    }
+  }
+}

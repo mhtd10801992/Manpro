@@ -7,6 +7,11 @@ service cloud.firestore {
       allow read, write: if true; // TODO: Add authentication in production
     }
     
+    // ManPro subcollections (sessions/data/*, users/data/*, etc.)
+    match /manpro/{collectionType}/data/{documentId} {
+      allow read, write: if true; // TODO: Add authentication in production
+    }
+    
     // AI Workflow diagrams (existing - keep separate)
     match /diagrams/{diagramId} {
       allow read, write: if true;

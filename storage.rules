@@ -12,5 +12,12 @@ service firebase.storage {
     match /diagrams/{diagramId} {
       allow read, write: if true;
     }
+    
+    // Integration data - shared between AI-Workflow-Tool and ManPro
+    match /integrations/{integration}/{fileId} {
+      // integration can be: workflow-to-manpro, etc.
+      allow read: if true;
+      allow write: if true;
+    }
   }
 }

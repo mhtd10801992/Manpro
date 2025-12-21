@@ -381,10 +381,9 @@ button.secondary {
 .tracker-handle {
   position: absolute;
   left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 8px;
-  height: 60px;
+  right: 0;
+  top: 0;
+  height: 8px;
   background: rgba(255,255,255,0.04);
   border-radius: 6px;
   cursor: ns-resize;

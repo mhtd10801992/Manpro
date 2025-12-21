@@ -19,6 +19,7 @@ function ProjectTracker({ projects, setProjects, users }) {
     percent: 0
   });
   const [expandedProjects, setExpandedProjects] = useState(new Set());
+  const [expandedSubActivities, setExpandedSubActivities] = useState(new Set());
   const [addingSubTo, setAddingSubTo] = useState(null);
   const [height, setHeight] = useState(240);
   const [width, setWidth] = useState(null); // null means use default CSS calc
@@ -234,6 +235,16 @@ function ProjectTracker({ projects, setProjects, users }) {
     setExpandedProjects(newExpanded);
   };
 
+  const toggleSubActivityExpand = (id) => {
+    const newExpanded = new Set(expandedSubActivities);
+    if (newExpanded.has(id)) {
+      newExpanded.delete(id);
+    } else {
+      newExpanded.add(id);
+    }
+    setExpandedSubActivities(newExpanded);
+  };
+
   const handleExportJSON = () => {
     const json = projectService.exportJSON(projects);
     projectService.download('projects.json', json);
@@ -416,7 +427,7 @@ function ProjectTracker({ projects, setProjects, users }) {
                 <tr className="main-project-row">
                   <td>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      {(project.subActivities?.length > 0) && (
+                      {(project.subActivities && project.subActivities.length > 0) && (
                         <button
                           onClick={() => toggleExpand(project.id)}
                           style={{
@@ -425,27 +436,109 @@ function ProjectTracker({ projects, setProjects, users }) {
                             color: '#9ca3af',
                             cursor: 'pointer',
                             padding: '2px',
-                            fontSize: '12px'
+                            fontSize: '12px',
+                            minWidth: '20px'
                           }}
                         >
                           {expandedProjects.has(project.id) ? '▼' : '▶'}
                         </button>
                       )}
-                      <strong>{project.name}</strong>
-                      {project.subActivities?.length > 0 && (
+                      {(!project.subActivities || project.subActivities.length === 0) && (
+                        <span style={{ minWidth: '20px', display: 'inline-block' }}></span>
+                      )}
+                      <input
+                        type="text"
+                        value={project.name}
+                        onChange={(e) => {
+                          setProjects(projects.map(p => 
+                            p.id === project.id ? { ...p, name: e.target.value } : p
+                          ));
+                        }}
+                        style={{
+                          flex: 1,
+                          fontWeight: 'bold',
+                          padding: '4px 6px',
+                          fontSize: '14px',
+                          background: '#1a1f2e',
+                          border: '1px solid #2d3748',
+                          color: '#e5e7eb',
+                          borderRadius: '4px'
+                        }}
+                      />
+                      {project.subActivities && project.subActivities.length > 0 && (
                         <span style={{ fontSize: '11px', color: '#6b7280' }}>
                           ({project.subActivities.length})
                         </span>
                       )}
                     </div>
                   </td>
-                  <td>{project.assigned}</td>
-                  <td>{project.start || '-'}</td>
-                  <td>{project.end || '-'}</td>
-                  <td>{project.status}</td>
                   <td>
+                    <input
+                      list="assignedDatalist"
+                      value={project.assigned}
+                      onChange={(e) => {
+                        setProjects(projects.map(p => 
+                          p.id === project.id ? { ...p, assigned: e.target.value } : p
+                        ));
+                      }}
+                      style={{ width: '100%', padding: '4px 6px', background: '#1a1f2e', border: '1px solid #2d3748', color: '#e5e7eb' }}
+                    />
+                  </td>
+                  <td>
+                    <input
+                      type="date"
+                      value={project.start || ''}
+                      onChange={(e) => {
+                        setProjects(projects.map(p => 
+                          p.id === project.id ? { ...p, start: e.target.value } : p
+                        ));
+                      }}
+                      style={{ width: '100%', padding: '4px 6px', background: '#1a1f2e', border: '1px solid #2d3748', color: '#e5e7eb' }}
+                    />
+                  </td>
+                  <td>
+                    <input
+                      type="date"
+                      value={project.end || ''}
+                      onChange={(e) => {
+                        setProjects(projects.map(p => 
+                          p.id === project.id ? { ...p, end: e.target.value } : p
+                        ));
+                      }}
+                      style={{ width: '100%', padding: '4px 6px', background: '#1a1f2e', border: '1px solid #2d3748', color: '#e5e7eb' }}
+                    />
+                  </td>
+                  <td>
+                    <select
+                      value={project.status}
+                      onChange={(e) => {
+                        setProjects(projects.map(p => 
+                          p.id === project.id ? { ...p, status: e.target.value } : p
+                        ));
+                      }}
+                      style={{ width: '100%', padding: '4px 6px', background: '#1a1f2e', border: '1px solid #2d3748', color: '#e5e7eb' }}
+                    >
+                      <option>Active</option>
+                      <option>Planning</option>
+                      <option>Complete</option>
+                      <option>On Hold</option>
+                    </select>
+                  </td>
+                  <td>
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      value={project.percent}
+                      onChange={(e) => {
+                        setProjects(projects.map(p => 
+                          p.id === project.id ? { ...p, percent: parseInt(e.target.value) || 0 } : p
+                        ));
+                      }}
+                      style={{ width: '60px', padding: '4px 6px' }}
+                    />
                     <span style={{ color: project.subActivities?.length > 0 ? '#10b981' : '#e5e7eb' }}>
-                      {project.percent}%
+                      %
                     </span>
                     {project.subActivities?.length > 0 && (
                       <span style={{ fontSize: '10px', color: '#6b7280', marginLeft: '4px' }}>(avg)</span>
@@ -541,45 +634,324 @@ function ProjectTracker({ projects, setProjects, users }) {
 
                 {/* Sub-activity Rows */}
                 {expandedProjects.has(project.id) && project.subActivities?.map((sub) => (
-                  <tr key={sub.id} className="sub-activity-row">
-                    <td style={{ paddingLeft: '40px', fontSize: '13px' }}>
-                      └─ {sub.name}
-                    </td>
-                    <td style={{ fontSize: '13px' }}>{sub.assigned}</td>
-                    <td style={{ fontSize: '13px' }}>{sub.start || '-'}</td>
-                    <td style={{ fontSize: '13px' }}>{sub.end || '-'}</td>
-                    <td style={{ fontSize: '13px' }}>{sub.status}</td>
-                    <td style={{ fontSize: '13px' }}>
-                      <input
-                        type="number"
-                        min="0"
-                        max="100"
-                        value={sub.percent}
-                        onChange={(e) => handleUpdateSubActivity(project.id, sub.id, 'percent', parseInt(e.target.value) || 0)}
-                        style={{ width: '50px', padding: '2px 4px', fontSize: '12px' }}
-                      />
-                      %
-                    </td>
-                    {customColumns.map(col => (
-                      <td key={col.id} style={{ fontSize: '13px' }}>
+                  <React.Fragment key={sub.id}>
+                    <tr className="sub-activity-row">
+                      <td style={{ paddingLeft: '40px', fontSize: '13px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                          {(sub.subActivities?.length > 0) && (
+                            <button
+                              onClick={() => toggleSubActivityExpand(sub.id)}
+                              style={{
+                                background: 'none',
+                                border: 'none',
+                                color: '#9ca3af',
+                                cursor: 'pointer',
+                                padding: '2px',
+                                fontSize: '10px'
+                              }}
+                            >
+                              {expandedSubActivities.has(sub.id) ? '▼' : '▶'}
+                            </button>
+                          )}
+                          <span>└─</span>
+                          <input
+                            type="text"
+                            value={sub.name}
+                            onChange={(e) => handleUpdateSubActivity(project.id, sub.id, 'name', e.target.value)}
+                            style={{ flex: 1, padding: '2px 4px', fontSize: '12px', background: '#0f1729', border: '1px solid #1f2937', color: '#e5e7eb' }}
+                          />
+                          {sub.subActivities?.length > 0 && (
+                            <span style={{ fontSize: '10px', color: '#6b7280' }}>
+                              ({sub.subActivities.length})
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td style={{ fontSize: '13px' }}>
                         <input
-                          type="text"
-                          value={sub.customData?.[col.id] || ''}
-                          onChange={(e) => handleCustomDataChange(project.id, col.id, e.target.value, true, sub.id)}
-                          style={{ width: '100%', padding: '2px 4px', fontSize: '12px' }}
+                          list="assignedDatalist"
+                          value={sub.assigned}
+                          onChange={(e) => handleUpdateSubActivity(project.id, sub.id, 'assigned', e.target.value)}
+                          style={{ width: '100%', padding: '2px 4px', fontSize: '12px', background: '#0f1729', border: '1px solid #1f2937', color: '#e5e7eb' }}
                         />
                       </td>
+                      <td style={{ fontSize: '13px' }}>
+                        <input
+                          type="date"
+                          value={sub.start || ''}
+                          onChange={(e) => handleUpdateSubActivity(project.id, sub.id, 'start', e.target.value)}
+                          style={{ width: '100%', padding: '2px 4px', fontSize: '12px', background: '#0f1729', border: '1px solid #1f2937', color: '#e5e7eb' }}
+                        />
+                      </td>
+                      <td style={{ fontSize: '13px' }}>
+                        <input
+                          type="date"
+                          value={sub.end || ''}
+                          onChange={(e) => handleUpdateSubActivity(project.id, sub.id, 'end', e.target.value)}
+                          style={{ width: '100%', padding: '2px 4px', fontSize: '12px', background: '#0f1729', border: '1px solid #1f2937', color: '#e5e7eb' }}
+                        />
+                      </td>
+                      <td style={{ fontSize: '13px' }}>
+                        <select
+                          value={sub.status}
+                          onChange={(e) => handleUpdateSubActivity(project.id, sub.id, 'status', e.target.value)}
+                          style={{ width: '100%', padding: '2px 4px', fontSize: '12px', background: '#0f1729', border: '1px solid #1f2937', color: '#e5e7eb' }}
+                        >
+                          <option>Active</option>
+                          <option>Planning</option>
+                          <option>Complete</option>
+                          <option>On Hold</option>
+                        </select>
+                      </td>
+                      <td style={{ fontSize: '13px' }}>
+                        <input
+                          type="number"
+                          min="0"
+                          max="100"
+                          value={sub.percent}
+                          onChange={(e) => handleUpdateSubActivity(project.id, sub.id, 'percent', parseInt(e.target.value) || 0)}
+                          style={{ width: '50px', padding: '2px 4px', fontSize: '12px' }}
+                        />
+                        %
+                      </td>
+                      {customColumns.map(col => (
+                        <td key={col.id} style={{ fontSize: '13px' }}>
+                          <input
+                            type="text"
+                            value={sub.customData?.[col.id] || ''}
+                            onChange={(e) => handleCustomDataChange(project.id, col.id, e.target.value, true, sub.id)}
+                            style={{ width: '100%', padding: '2px 4px', fontSize: '12px' }}
+                          />
+                        </td>
+                      ))}
+                      <td>
+                        <button
+                          className="delete-row-btn"
+                          onClick={() => handleDeleteSubActivity(project.id, sub.id)}
+                          style={{ fontSize: '11px', padding: '3px 6px' }}
+                        >
+                          Del
+                        </button>
+                      </td>
+                    </tr>
+
+                    {/* Nested Sub-activity Rows (Subsets) */}
+                    {expandedSubActivities.has(sub.id) && sub.subActivities?.map((nestedSub) => (
+                      <tr key={nestedSub.id} className="nested-sub-activity-row">
+                        <td style={{ paddingLeft: '60px', fontSize: '12px', color: '#9ca3af' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                            <span>└─</span>
+                            <input
+                              type="text"
+                              value={nestedSub.name}
+                              onChange={(e) => {
+                                setProjects(projects.map(p => {
+                                  if (p.id === project.id) {
+                                    const subActivities = (p.subActivities || []).map(s => {
+                                      if (s.id === sub.id) {
+                                        const nestedSubActivities = (s.subActivities || []).map(ns =>
+                                          ns.id === nestedSub.id ? { ...ns, name: e.target.value } : ns
+                                        );
+                                        return { ...s, subActivities: nestedSubActivities };
+                                      }
+                                      return s;
+                                    });
+                                    return { ...p, subActivities };
+                                  }
+                                  return p;
+                                }));
+                              }}
+                              style={{ flex: 1, padding: '2px 4px', fontSize: '11px', background: '#0a0f1a', border: '1px solid #1f2937', color: '#9ca3af' }}
+                            />
+                          </div>
+                        </td>
+                        <td style={{ fontSize: '12px' }}>
+                          <input
+                            list="assignedDatalist"
+                            value={nestedSub.assigned}
+                            onChange={(e) => {
+                              setProjects(projects.map(p => {
+                                if (p.id === project.id) {
+                                  const subActivities = (p.subActivities || []).map(s => {
+                                    if (s.id === sub.id) {
+                                      const nestedSubActivities = (s.subActivities || []).map(ns =>
+                                        ns.id === nestedSub.id ? { ...ns, assigned: e.target.value } : ns
+                                      );
+                                      return { ...s, subActivities: nestedSubActivities };
+                                    }
+                                    return s;
+                                  });
+                                  return { ...p, subActivities };
+                                }
+                                return p;
+                              }));
+                            }}
+                            style={{ width: '100%', padding: '2px 4px', fontSize: '11px', background: '#0a0f1a', border: '1px solid #1f2937', color: '#9ca3af' }}
+                          />
+                        </td>
+                        <td style={{ fontSize: '12px' }}>
+                          <input
+                            type="date"
+                            value={nestedSub.start || ''}
+                            onChange={(e) => {
+                              setProjects(projects.map(p => {
+                                if (p.id === project.id) {
+                                  const subActivities = (p.subActivities || []).map(s => {
+                                    if (s.id === sub.id) {
+                                      const nestedSubActivities = (s.subActivities || []).map(ns =>
+                                        ns.id === nestedSub.id ? { ...ns, start: e.target.value } : ns
+                                      );
+                                      return { ...s, subActivities: nestedSubActivities };
+                                    }
+                                    return s;
+                                  });
+                                  return { ...p, subActivities };
+                                }
+                                return p;
+                              }));
+                            }}
+                            style={{ width: '100%', padding: '2px 4px', fontSize: '11px', background: '#0a0f1a', border: '1px solid #1f2937', color: '#9ca3af' }}
+                          />
+                        </td>
+                        <td style={{ fontSize: '12px' }}>
+                          <input
+                            type="date"
+                            value={nestedSub.end || ''}
+                            onChange={(e) => {
+                              setProjects(projects.map(p => {
+                                if (p.id === project.id) {
+                                  const subActivities = (p.subActivities || []).map(s => {
+                                    if (s.id === sub.id) {
+                                      const nestedSubActivities = (s.subActivities || []).map(ns =>
+                                        ns.id === nestedSub.id ? { ...ns, end: e.target.value } : ns
+                                      );
+                                      return { ...s, subActivities: nestedSubActivities };
+                                    }
+                                    return s;
+                                  });
+                                  return { ...p, subActivities };
+                                }
+                                return p;
+                              }));
+                            }}
+                            style={{ width: '100%', padding: '2px 4px', fontSize: '11px', background: '#0a0f1a', border: '1px solid #1f2937', color: '#9ca3af' }}
+                          />
+                        </td>
+                        <td style={{ fontSize: '12px' }}>
+                          <select
+                            value={nestedSub.status}
+                            onChange={(e) => {
+                              setProjects(projects.map(p => {
+                                if (p.id === project.id) {
+                                  const subActivities = (p.subActivities || []).map(s => {
+                                    if (s.id === sub.id) {
+                                      const nestedSubActivities = (s.subActivities || []).map(ns =>
+                                        ns.id === nestedSub.id ? { ...ns, status: e.target.value } : ns
+                                      );
+                                      return { ...s, subActivities: nestedSubActivities };
+                                    }
+                                    return s;
+                                  });
+                                  return { ...p, subActivities };
+                                }
+                                return p;
+                              }));
+                            }}
+                            style={{ width: '100%', padding: '2px 4px', fontSize: '11px', background: '#0a0f1a', border: '1px solid #1f2937', color: '#9ca3af' }}
+                          >
+                            <option>Active</option>
+                            <option>Planning</option>
+                            <option>Complete</option>
+                            <option>On Hold</option>
+                          </select>
+                        </td>
+                        <td style={{ fontSize: '12px' }}>
+                          <input
+                            type="number"
+                            min="0"
+                            max="100"
+                            value={nestedSub.percent}
+                            onChange={(e) => {
+                              setProjects(projects.map(p => {
+                                if (p.id === project.id) {
+                                  const subActivities = (p.subActivities || []).map(s => {
+                                    if (s.id === sub.id) {
+                                      const nestedSubActivities = (s.subActivities || []).map(ns =>
+                                        ns.id === nestedSub.id ? { ...ns, percent: parseInt(e.target.value) || 0 } : ns
+                                      );
+                                      return { ...s, subActivities: nestedSubActivities };
+                                    }
+                                    return s;
+                                  });
+                                  return { ...p, subActivities };
+                                }
+                                return p;
+                              }));
+                            }}
+                            style={{ width: '50px', padding: '2px 4px', fontSize: '11px' }}
+                          />
+                          %
+                        </td>
+                        {customColumns.map(col => (
+                          <td key={col.id} style={{ fontSize: '12px' }}>
+                            <input
+                              type="text"
+                              value={nestedSub.customData?.[col.id] || ''}
+                              onChange={(e) => {
+                                setProjects(projects.map(p => {
+                                  if (p.id === project.id) {
+                                    const subActivities = (p.subActivities || []).map(s => {
+                                      if (s.id === sub.id) {
+                                        const nestedSubActivities = (s.subActivities || []).map(ns => {
+                                          if (ns.id === nestedSub.id) {
+                                            return {
+                                              ...ns,
+                                              customData: { ...ns.customData, [col.id]: e.target.value }
+                                            };
+                                          }
+                                          return ns;
+                                        });
+                                        return { ...s, subActivities: nestedSubActivities };
+                                      }
+                                      return s;
+                                    });
+                                    return { ...p, subActivities };
+                                  }
+                                  return p;
+                                }));
+                              }}
+                              style={{ width: '100%', padding: '2px 4px', fontSize: '11px' }}
+                            />
+                          </td>
+                        ))}
+                        <td>
+                          <button
+                            className="delete-row-btn"
+                            onClick={() => {
+                              setProjects(projects.map(p => {
+                                if (p.id === project.id) {
+                                  const subActivities = (p.subActivities || []).map(s => {
+                                    if (s.id === sub.id) {
+                                      return {
+                                        ...s,
+                                        subActivities: (s.subActivities || []).filter(ns => ns.id !== nestedSub.id)
+                                      };
+                                    }
+                                    return s;
+                                  });
+                                  return { ...p, subActivities };
+                                }
+                                return p;
+                              }));
+                            }}
+                            style={{ fontSize: '10px', padding: '2px 4px' }}
+                          >
+                            Del
+                          </button>
+                        </td>
+                      </tr>
                     ))}
-                    <td>
-                      <button
-                        className="delete-row-btn"
-                        onClick={() => handleDeleteSubActivity(project.id, sub.id)}
-                        style={{ fontSize: '11px', padding: '3px 6px' }}
-                      >
-                        Del
-                      </button>
-                    </td>
-                  </tr>
+                  </React.Fragment>
                 ))}
               </React.Fragment>
             ))}

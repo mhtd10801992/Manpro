@@ -120,6 +120,32 @@ function App() {
     }
   };
 
+  const handleImportWorkflow = async () => {
+    try {
+      const result = await sessionService.importFromWorkflow();
+      
+      if (result && result.projects && result.projects.length > 0) {
+        setProjects(result.projects);
+        setCurrentSession(null); // Clear current session since this is new data
+        
+        // Show success message with custom columns info
+        let message = `✅ Successfully imported workflow!\n\n${result.projects.length} project(s) created from workflow.`;
+        if (result.customColumns && result.customColumns.length > 0) {
+          message += `\n\n${result.customColumns.length} custom column(s) detected:\n• ${result.customColumns.join('\n• ')}`;
+          message += `\n\nNote: Custom columns must be manually added in ProjectTracker.`;
+        }
+        message += `\n\nDon't forget to save this as a new session!`;
+        
+        alert(message);
+      } else {
+        alert('No projects were created from the workflow. Please check the workflow structure.');
+      }
+    } catch (error) {
+      alert(`❌ Import failed: ${error.message}\n\nPlease make sure:\n1. AI-Workflow-Tool has exported a workflow\n2. Firebase storage is accessible`);
+      console.error('Import workflow error:', error);
+    }
+  };
+
   return (
     <>
       {/* Top Navigation Bar */}
@@ -226,6 +252,7 @@ function App() {
                 onSave={handleSaveSession}
                 onLoad={handleLoadSession}
                 currentSession={currentSession}
+                onImportWorkflow={handleImportWorkflow}
               />
             </div>
           )}

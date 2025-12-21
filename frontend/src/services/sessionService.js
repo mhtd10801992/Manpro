@@ -111,7 +111,165 @@ export const sessionService = {
       return saved ? JSON.parse(saved) : [];
     }
     return [];
+  },
+
+  // Import workflow from AI-Workflow-Tool
+  async importFromWorkflow() {
+    if (!hasFirestore()) {
+      throw new Error('Firebase is required for workflow import');
+    }
+
+    try {
+      const { getStorage, ref, listAll, getDownloadURL } = await import('firebase/storage');
+      const storage = getStorage();
+      
+      // List all exported workflows
+      const listRef = ref(storage, 'integrations/workflow-to-manpro/');
+      const result = await listAll(listRef);
+      
+      if (result.items.length === 0) {
+        throw new Error('No workflows found. Please export a workflow from AI-Workflow-Tool first.');
+      }
+
+      // Get the most recent export
+      const latestFile = result.items.sort((a, b) => 
+        b.name.localeCompare(a.name)
+      )[0];
+
+      // Fetch the workflow data
+      const downloadURL = await getDownloadURL(latestFile);
+      const response = await fetch(downloadURL);
+      const workflowData = await response.json();
+
+      // Transform workflow to ManPro projects structure
+      return this.transformWorkflowToProjects(workflowData);
+    } catch (error) {
+      console.error('Import workflow error:', error);
+      throw error;
+    }
+  },
+
+  // Transform workflow nodes to ManPro project structure
+  transformWorkflowToProjects(workflowData) {
+    const { className, nodes, connections } = workflowData;
+
+    // Collect all unique metadata fields to create custom columns
+    const customColumns = new Set();
+    nodes.forEach(node => {
+      if (node.metadata) {
+        Object.keys(node.metadata).forEach(key => customColumns.add(key));
+      }
+    });
+
+    // Build hierarchy map based on connections
+    const childrenMap = new Map();
+    const parentMap = new Map();
+    connections.forEach(conn => {
+      if (!childrenMap.has(conn.from)) {
+        childrenMap.set(conn.from, []);
+      }
+      childrenMap.get(conn.from).push(conn.to);
+      parentMap.set(conn.to, conn.from);
+    });
+
+    // Find root nodes (nodes with no incoming connections)
+    const incomingConnections = new Set(connections.map(c => c.to));
+    const rootNodes = nodes.filter(node => !incomingConnections.has(node.id));
+
+    // If no root found, use first node
+    if (rootNodes.length === 0 && nodes.length > 0) {
+      rootNodes.push(nodes[0]);
+    }
+
+    const projects = [];
+    let idCounter = 0;
+
+    rootNodes.forEach(rootNode => {
+      // Create main project from root node
+      const project = {
+        id: Date.now() + (idCounter++),
+        name: rootNode.label || className,
+        assigned: 'Workflow Import',
+        start: new Date().toISOString().split('T')[0],
+        end: '',
+        status: 'Planning',
+        percent: 0,
+        subActivities: [],
+        customData: this.extractMetadata(rootNode.metadata)
+      };
+
+      // Flatten all connected nodes as direct sub-activities
+      const processedNodes = new Set([rootNode.id]);
+      const nodesToProcess = [...(childrenMap.get(rootNode.id) || [])];
+
+      while (nodesToProcess.length > 0) {
+        const nodeId = nodesToProcess.shift();
+        if (processedNodes.has(nodeId)) continue;
+        
+        const node = nodes.find(n => n.id === nodeId);
+        if (!node) continue;
+        
+        processedNodes.add(nodeId);
+
+        // Get parent node label for context
+        const parentId = parentMap.get(nodeId);
+        const parentNode = nodes.find(n => n.id === parentId);
+        const connectionLabel = parentNode ? ` (from ${parentNode.label})` : '';
+
+        // Create sub-activity
+        const subActivity = {
+          id: Date.now() + (idCounter++),
+          name: node.label + connectionLabel,
+          assigned: 'Workflow',
+          start: '',
+          end: '',
+          status: 'Active',
+          percent: 0,
+          customData: this.extractMetadata(node.metadata)
+        };
+
+        // Add subsets as nested items if they exist
+        if (node.subsets && Array.isArray(node.subsets) && node.subsets.length > 0) {
+          subActivity.subActivities = node.subsets.map((subset, idx) => ({
+            id: Date.now() + (idCounter++) + idx * 0.01,
+            name: subset,
+            assigned: 'Info',
+            start: '',
+            end: '',
+            status: 'Active',
+            percent: 0,
+            customData: {}
+          }));
+        }
+
+        project.subActivities.push(subActivity);
+
+        // Add children to process queue
+        const children = childrenMap.get(nodeId) || [];
+        nodesToProcess.push(...children);
+      }
+
+      // Remove empty subActivities if none exist
+      if (project.subActivities.length === 0) {
+        delete project.subActivities;
+      }
+
+      projects.push(project);
+    });
+
+    return { projects, customColumns: Array.from(customColumns) };
+  },
+
+  // Extract metadata values into customData format
+  extractMetadata(metadata) {
+    if (!metadata) return {};
+    const customData = {};
+    Object.entries(metadata).forEach(([key, data]) => {
+      customData[key] = data.value || '';
+    });
+    return customData;
   }
 };
 
 export default sessionService;
+

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-function SessionPanel({ sessions, onSave, onLoad, currentSession }) {
+function SessionPanel({ sessions, onSave, onLoad, currentSession, onImportWorkflow }) {
   const [sessionName, setSessionName] = useState('');
 
   const handleSave = () => {
@@ -48,6 +48,19 @@ function SessionPanel({ sessions, onSave, onLoad, currentSession }) {
 
       <button className="secondary" onClick={handleLoad}>
         Load Session
+      </button>
+
+      <button 
+        className="secondary" 
+        onClick={onImportWorkflow}
+        style={{ 
+          marginTop: '8px',
+          background: 'linear-gradient(135deg, #ec4899, #d946ef)',
+          color: 'white',
+          border: 'none'
+        }}
+      >
+        🔗 Import from Workflow
       </button>
     </div>
   );

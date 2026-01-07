@@ -15,6 +15,8 @@ function App() {
   const [leftCollapsed, setLeftCollapsed] = useState(false);
   const [rightCollapsed, setRightCollapsed] = useState(false);
   const [ganttCollapsed, setGanttCollapsed] = useState(false);
+  const [documentToPreview, setDocumentToPreview] = useState(null);
+  const [docConversions, setDocConversions] = useState({}); // { [docId]: { status, pdfDataUrl } }
 
   // Load initial data from Firebase/localStorage
   useEffect(() => {
@@ -48,13 +50,79 @@ function App() {
     localStorage.setItem('leftCollapsed', leftCollapsed ? '1' : '0');
   }, [leftCollapsed]);
 
+  // Build a sanitized project list for saving (no large base64 blobs)
+  const sanitizeProjectsForSave = (list) => {
+    return list.map(p => {
+      const docs = (p.documents || []).map(d => ({
+        id: d.id,
+        name: d.name,
+        type: d.type,
+        size: d.size,
+        uploadedAt: d.uploadedAt,
+        storageUrl: d.storageUrl,
+        storagePath: d.storagePath,
+        isSharePointUrl: d.isSharePointUrl
+      }));
+      const sanitized = {
+        id: p.id,
+        name: p.name || '',
+        assigned: p.assigned || '',
+        start: p.start || '',
+        end: p.end || '',
+        status: p.status || 'Active',
+        percent: p.percent || 0
+      };
+      // Recursively sanitize sub-activities and their documents
+      if (p.subActivities && p.subActivities.length > 0) {
+        sanitized.subActivities = p.subActivities.map(sub => {
+          const subDocs = (sub.documents || []).map(d => ({
+            id: d.id,
+            name: d.name,
+            type: d.type,
+            size: d.size,
+            uploadedAt: d.uploadedAt,
+            storageUrl: d.storageUrl,
+            storagePath: d.storagePath,
+            isSharePointUrl: d.isSharePointUrl
+          }));
+          const sanitizedSub = {
+            id: sub.id,
+            name: sub.name || '',
+            assigned: sub.assigned || '',
+            start: sub.start || '',
+            end: sub.end || '',
+            status: sub.status || 'Active',
+            percent: sub.percent || 0
+          };
+          if (sub.customData && Object.keys(sub.customData).length > 0) {
+            sanitizedSub.customData = sub.customData;
+          }
+          if (subDocs.length > 0) {
+            sanitizedSub.documents = subDocs;
+          }
+          if (sub.subActivities && sub.subActivities.length > 0) {
+            sanitizedSub.subActivities = sub.subActivities;
+          }
+          return sanitizedSub;
+        });
+      }
+      if (p.customData && Object.keys(p.customData).length > 0) {
+        sanitized.customData = p.customData;
+      }
+      if (docs.length > 0) {
+        sanitized.documents = docs;
+      }
+      return sanitized;
+    });
+  };
+
   // Auto-save projects when they change if there's an active session
   useEffect(() => {
     if (!currentSession || projects.length === 0) return;
 
     const autoSaveTimer = setTimeout(async () => {
       const sessionData = {
-        projects: projects,
+        projects: sanitizeProjectsForSave(projects),
         timestamp: Date.now()
       };
 
@@ -70,9 +138,9 @@ function App() {
   }, [projects, currentSession]);
 
   const handleSaveSession = async (sessionName) => {
-    // Save complete project objects instead of just row data
+    // Save sanitized project objects to avoid payload/quota limits
     const sessionData = {
-      projects: projects,
+      projects: sanitizeProjectsForSave(projects),
       timestamp: Date.now()
     };
 
@@ -108,7 +176,8 @@ function App() {
         }));
       } else {
         // New format: object with projects array
-        loadedProjects = sessionData.projects || [];
+        const unwrapped = sessionData.data || sessionData; // support double-wrapped data
+        loadedProjects = unwrapped.projects || [];
       }
       
       setProjects(loadedProjects);
@@ -144,6 +213,23 @@ function App() {
       alert(`❌ Import failed: ${error.message}\n\nPlease make sure:\n1. AI-Workflow-Tool has exported a workflow\n2. Firebase storage is accessible`);
       console.error('Import workflow error:', error);
     }
+  };
+
+  // Update conversion status map for documents
+  const updateDocConversion = (docId, update) => {
+    setDocConversions(prev => ({
+      ...prev,
+      [docId]: { ...(prev[docId] || {}), ...update }
+    }));
+  };
+
+  // Persist converted PDF into the corresponding document within projects state
+  const persistConvertedPdf = (docId, pdfDataUrl) => {
+    setProjects(prev => prev.map(p => {
+      const docs = p.documents || [];
+      const updatedDocs = docs.map(d => d.id === docId ? { ...d, convertedPdfData: pdfDataUrl } : d);
+      return { ...p, documents: updatedDocs };
+    }));
   };
 
   return (
@@ -270,44 +356,23 @@ function App() {
             projects={projects}
             setProjects={setProjects}
             users={users}
+            onDocumentClick={setDocumentToPreview}
+            docConversions={docConversions}
           />
         </div>
       </div>
 
       {/* Collapse button for preview panel */}
-      <button
-        className="preview-toggle-btn"
-        onClick={() => setRightCollapsed(!rightCollapsed)}
-        aria-label="Toggle preview panel"
-        style={{
-          position: 'fixed',
-          right: rightCollapsed ? '12px' : '352px',
-          top: '50%',
-          transform: 'translateY(-50%)',
-          background: '#1f2937',
-          border: '1px solid #374151',
-          color: '#9ca3af',
-          cursor: 'pointer',
-          fontSize: '18px',
-          padding: '12px 8px',
-          width: '32px',
-          height: '64px',
-          borderRadius: '8px 0 0 8px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 51,
-          transition: 'right 0.25s ease',
-          boxShadow: '-2px 0 8px rgba(0,0,0,0.3)'
-        }}
-      >
-        {rightCollapsed ? '◀' : '▶'}
-      </button>
+      {/* Removed - using horizontal resize handle on PreviewPanel instead */}
 
       {/* Right Panel - Preview - Fixed to right side */}
       <PreviewPanel
         collapsed={rightCollapsed}
         setCollapsed={setRightCollapsed}
+        documentToPreview={documentToPreview}
+        docConversions={docConversions}
+        updateDocConversion={updateDocConversion}
+        persistConvertedPdf={persistConvertedPdf}
       />
     </>
   );

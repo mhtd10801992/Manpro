@@ -36,12 +36,6 @@ function UserPanel({ users, setUsers, collapsed, setCollapsed }) {
           />
           <button onClick={handleAddUser}>Add</button>
         </div>
-
-        <ul className="user-list">
-          {users.map((user, idx) => (
-            <li key={idx}>{user}</li>
-          ))}
-        </ul>
       </div>
     </div>
   );

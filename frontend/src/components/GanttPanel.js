@@ -116,30 +116,84 @@ function GanttPanel({ projects, collapsed, setCollapsed }) {
     }
   };
 
+  const downloadGanttChart = async () => {
+    try {
+      const { default: html2canvas } = await import('html2canvas');
+      const ganttElement = ganttRef.current;
+      
+      if (!ganttElement) {
+        alert('Gantt chart not found');
+        return;
+      }
+
+      // Capture the gantt chart as an image
+      const canvas = await html2canvas(ganttElement, {
+        backgroundColor: '#0f172a',
+        scale: 2,
+        allowTaint: true,
+        useCORS: true
+      });
+
+      // Create download link
+      const link = document.createElement('a');
+      link.href = canvas.toDataURL('image/png');
+      link.download = `gantt-chart-${new Date().toISOString().split('T')[0]}.png`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      console.log('Gantt chart downloaded successfully');
+    } catch (error) {
+      console.error('Failed to download Gantt chart:', error);
+      alert('Failed to download Gantt chart. Make sure html2canvas is installed.');
+    }
+  };
+
   return (
     <div ref={panelRef} id="ganttPanel" className={collapsed ? 'collapsed' : ''} style={{ height: collapsed ? '36px' : `${height}px` }}>
       <div className="panel-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
         <h3>Gantt Chart</h3>
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
           {!collapsed && (
-            <select
-              value={viewMode}
-              onChange={(e) => handleViewModeChange(e.target.value)}
-              style={{
-                padding: '6px 10px',
-                borderRadius: '6px',
-                border: '1px solid #374151',
-                background: '#020617',
-                color: '#e5e7eb',
-                fontSize: '13px',
-                cursor: 'pointer'
-              }}
-            >
-              <option value="Day">Daily View</option>
-              <option value="Week">Weekly View</option>
-              <option value="Month">Monthly View</option>
-              <option value="Year">Yearly View</option>
-            </select>
+            <>
+              <select
+                value={viewMode}
+                onChange={(e) => handleViewModeChange(e.target.value)}
+                style={{
+                  padding: '6px 10px',
+                  borderRadius: '6px',
+                  border: '1px solid #374151',
+                  background: '#020617',
+                  color: '#e5e7eb',
+                  fontSize: '13px',
+                  cursor: 'pointer'
+                }}
+              >
+                <option value="Day">Daily View</option>
+                <option value="Week">Weekly View</option>
+                <option value="Month">Monthly View</option>
+                <option value="Year">Yearly View</option>
+              </select>
+              <button
+                onClick={downloadGanttChart}
+                title="Download Gantt chart as image"
+                style={{
+                  padding: '6px 12px',
+                  borderRadius: '6px',
+                  border: '1px solid #374151',
+                  background: '#1e40af',
+                  color: '#e5e7eb',
+                  fontSize: '13px',
+                  cursor: 'pointer',
+                  fontWeight: 500,
+                  transition: 'all 0.2s'
+                }}
+                onMouseEnter={(e) => e.target.style.background = '#1e3a8a'}
+                onMouseLeave={(e) => e.target.style.background = '#1e40af'}
+              >
+                📥 Download
+              </button>
+            </>
           )}
           <button
             id="showGanttBtn"

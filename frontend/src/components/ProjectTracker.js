@@ -1,7 +1,24 @@
 import React, { useState, useRef, useEffect } from 'react';
 import projectService from '../services/projectService';
 
-function ProjectTracker({ projects, setProjects, users }) {
+// Generate random light color
+const getRandomLightColor = () => {
+  const lightColors = [
+    '#fce7f3', // light pink
+    '#dbeafe', // light blue
+    '#dcfce7', // light green
+    '#fef3c7', // light yellow
+    '#f3e8ff', // light purple
+    '#e0e7ff', // light indigo
+    '#cffafe', // light cyan
+    '#fecaca', // light red
+    '#fed7aa', // light orange
+    '#f5d5e3', // light rose
+  ];
+  return lightColors[Math.floor(Math.random() * lightColors.length)];
+};
+
+function ProjectTracker({ projects, setProjects, users, onDocumentClick, docConversions }) {
   const [newProject, setNewProject] = useState({
     name: '',
     assigned: '',
@@ -27,6 +44,20 @@ function ProjectTracker({ projects, setProjects, users }) {
   const [customColumns, setCustomColumns] = useState([]);
   const [newColumnName, setNewColumnName] = useState('');
   const [showColumnDialog, setShowColumnDialog] = useState(false);
+  const [trackerHeaderCollapsed, setTrackerHeaderCollapsed] = useState(false);
+  const [inputRowColors, setInputRowColors] = useState({
+    name: getRandomLightColor(),
+    assigned: getRandomLightColor(),
+    start: getRandomLightColor(),
+    end: getRandomLightColor(),
+    status: getRandomLightColor(),
+    percent: getRandomLightColor()
+  });
+  const [uploadingProjectId, setUploadingProjectId] = useState(null);
+  const [addingUrlToProjectId, setAddingUrlToProjectId] = useState(null);
+  const [sharePointUrlInput, setSharePointUrlInput] = useState('');
+    const [addingUrlToSubActivityId, setAddingUrlToSubActivityId] = useState(null);
+    const [subActivityUrlInput, setSubActivityUrlInput] = useState('');
   const isDragging = useRef(false);
   const isHorizontalDraggingLeft = useRef(false);
   const isHorizontalDraggingRight = useRef(false);
@@ -261,6 +292,265 @@ function ProjectTracker({ projects, setProjects, users }) {
     }
   };
 
+  const handleDocumentUpload = (projectId, event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const validTypes = ['application/pdf', 'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation'];
+    
+    if (!validTypes.includes(file.type)) {
+      alert('Please upload a PDF or PowerPoint file');
+      return;
+    }
+
+    setUploadingProjectId(projectId);
+
+    // Upload to Firebase Storage
+    (async () => {
+      try {
+        const { getStorage, ref, uploadBytes, getDownloadURL } = await import('firebase/storage');
+        const storage = getStorage();
+        
+        // Create a unique path: documents/{projectId}/{timestamp}_{filename}
+        const timestamp = Date.now();
+        const storagePath = `documents/${projectId}/${timestamp}_${file.name}`;
+        const storageRef = ref(storage, storagePath);
+        
+        // Upload file
+        await uploadBytes(storageRef, file);
+        
+        // Get download URL
+        const downloadURL = await getDownloadURL(storageRef);
+        
+        // Add document with storage URL
+        setProjects(projects.map(p => {
+          if (p.id === projectId) {
+            const documents = p.documents || [];
+            documents.push({
+              id: timestamp,
+              name: file.name,
+              type: file.type,
+              size: file.size,
+              storageUrl: downloadURL,
+              storagePath: storagePath,
+              uploadedAt: new Date().toLocaleDateString()
+            });
+            return { ...p, documents };
+          }
+          return p;
+        }));
+        
+        setUploadingProjectId(null);
+        event.target.value = ''; // Reset file input
+      } catch (error) {
+        console.error('Upload to Firebase Storage failed:', error);
+        alert('Upload failed. Using local storage fallback.');
+        
+        // Fallback to base64 data URL
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          setProjects(projects.map(p => {
+            if (p.id === projectId) {
+              const documents = p.documents || [];
+              documents.push({
+                id: Date.now(),
+                name: file.name,
+                type: file.type,
+                size: file.size,
+                data: e.target.result,
+                uploadedAt: new Date().toLocaleDateString()
+              });
+              return { ...p, documents };
+            }
+            return p;
+          }));
+          setUploadingProjectId(null);
+          event.target.value = '';
+        };
+        reader.readAsDataURL(file);
+      }
+    })();
+  };
+
+  const handleDeleteDocument = (projectId, docId) => {
+    const project = projects.find(p => p.id === projectId);
+    const doc = project?.documents?.find(d => d.id === docId);
+    
+    // Delete from Firebase Storage if it exists
+    if (doc?.storagePath) {
+      (async () => {
+        try {
+          const { getStorage, ref, deleteObject } = await import('firebase/storage');
+          const storage = getStorage();
+          const storageRef = ref(storage, doc.storagePath);
+          await deleteObject(storageRef);
+          console.log('Deleted from Firebase Storage:', doc.storagePath);
+        } catch (error) {
+          console.error('Failed to delete from Firebase Storage:', error);
+        }
+      })();
+    }
+    
+    // Remove from state
+    setProjects(projects.map(p => {
+      if (p.id === projectId) {
+        return {
+          ...p,
+          documents: (p.documents || []).filter(d => d.id !== docId)
+        };
+      }
+      return p;
+    }));
+  };
+
+  const handleAddSharePointUrl = (projectId) => {
+    if (!sharePointUrlInput.trim()) {
+      alert('Please enter a SharePoint or OneDrive URL');
+      return;
+    }
+
+    try {
+      let docUrl = sharePointUrlInput.trim();
+      let docName = 'SharePoint Document';
+      
+      // Extract URL from iframe embed code if needed
+      if (docUrl.includes('<iframe')) {
+        const srcMatch = docUrl.match(/src="([^"]+)"/);
+        if (srcMatch) {
+          docUrl = srcMatch[1];
+        }
+      }
+
+      // Decode HTML entities
+      docUrl = docUrl.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+
+      // Try to extract filename from URL
+      const fileMatch = docUrl.match(/[^/\\&\?]+\.\w{3,4}(?=([\?&].*$|$))/);
+      if (fileMatch) {
+        docName = fileMatch[0];
+      }
+
+      // Determine document type from URL
+      let docType = 'application/pdf';
+      if (docUrl.includes('.ppt') || docUrl.includes('powerpoint') || docUrl.includes('presentation')) {
+        docType = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+      }
+
+      // Add document with SharePoint URL
+      setProjects(projects.map(p => {
+        if (p.id === projectId) {
+          const documents = p.documents || [];
+          documents.push({
+            id: Date.now(),
+            name: docName,
+            type: docType,
+            size: 0,
+            storageUrl: docUrl,
+            isSharePointUrl: true,
+            uploadedAt: new Date().toLocaleDateString()
+          });
+          return { ...p, documents };
+        }
+        return p;
+      }));
+
+      setSharePointUrlInput('');
+      setAddingUrlToProjectId(null);
+    } catch (error) {
+      console.error('Error adding SharePoint URL:', error);
+      alert('Failed to add URL. Please check the format.');
+    }
+  };
+
+  const handleAddSubActivityUrl = (projectId, subId) => {
+    if (!subActivityUrlInput.trim()) {
+      alert('Please enter a SharePoint or OneDrive URL');
+      return;
+    }
+
+    try {
+      let docUrl = subActivityUrlInput.trim();
+      let docName = 'SharePoint Document';
+      
+      // Extract URL from iframe embed code if needed
+      if (docUrl.includes('<iframe')) {
+        const srcMatch = docUrl.match(/src="([^"]+)"/);
+        if (srcMatch) {
+          docUrl = srcMatch[1];
+        }
+      }
+
+      // Decode HTML entities
+      docUrl = docUrl.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+
+      // Try to extract filename from URL
+      const fileMatch = docUrl.match(/[^/\\&\?]+\.\w{3,4}(?=([\?&].*$|$))/);
+      if (fileMatch) {
+        docName = fileMatch[0];
+      }
+
+      // Determine document type from URL
+      let docType = 'application/pdf';
+      if (docUrl.includes('.ppt') || docUrl.includes('powerpoint') || docUrl.includes('presentation')) {
+        docType = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+      }
+
+      // Add document to sub-activity
+      setProjects(projects.map(p => {
+        if (p.id === projectId) {
+          const subActivities = (p.subActivities || []).map(sub => {
+            if (sub.id === subId) {
+              const documents = sub.documents || [];
+              documents.push({
+                id: Date.now(),
+                name: docName,
+                type: docType,
+                size: 0,
+                storageUrl: docUrl,
+                isSharePointUrl: true,
+                uploadedAt: new Date().toLocaleDateString()
+              });
+              return { ...sub, documents };
+            }
+            return sub;
+          });
+          return { ...p, subActivities };
+        }
+        return p;
+      }));
+
+      setSubActivityUrlInput('');
+      setAddingUrlToSubActivityId(null);
+    } catch (error) {
+      console.error('Error adding SharePoint URL:', error);
+      alert('Failed to add URL. Please check the format.');
+    }
+  };
+
+  const handleDeleteSubActivityDocument = (projectId, subId, docId) => {
+    setProjects(projects.map(p => {
+      if (p.id === projectId) {
+        const subActivities = (p.subActivities || []).map(sub => {
+          if (sub.id === subId) {
+            return {
+              ...sub,
+              documents: (sub.documents || []).filter(d => d.id !== docId)
+            };
+          }
+          return sub;
+        });
+        return { ...p, subActivities };
+      }
+      return p;
+    }));
+  };
+
+  const getDocumentIcon = (type) => {
+    if (type.includes('pdf')) return '📄';
+    if (type.includes('powerpoint') || type.includes('presentation')) return '📊';
+    return '📎';
+  };
+
   return (
     <div 
       ref={panelRef} 
@@ -276,64 +566,78 @@ function ProjectTracker({ projects, setProjects, users }) {
       <div className="horizontal-resize-handle-left" onMouseDown={handleHorizontalLeftMouseDown} />
       <div className="horizontal-resize-handle-right" onMouseDown={handleHorizontalRightMouseDown} />
       <div className="tracker-handle" onMouseDown={handleMouseDown} />
-      <h3>Project Tracker</h3>
-      
-      <div className="tracker-actions">
-        <button onClick={handleExportJSON}>Export JSON</button>
-        <button onClick={handleExportCSV}>Export CSV</button>
-        <button onClick={() => setShowColumnDialog(!showColumnDialog)}>
-          {showColumnDialog ? 'Close Columns' : 'Add Column'}
-        </button>
-        <button className="secondary" onClick={handleClearAll}>
-          Clear All
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+        <h3 style={{ marginBottom: 0 }}>Project Tracker</h3>
+        <button
+          className="collapse-btn"
+          onClick={() => setTrackerHeaderCollapsed(!trackerHeaderCollapsed)}
+          aria-label="Toggle tracker header"
+          style={{ position: 'static', transform: 'none', width: '36px', height: '36px' }}
+        >
+          {trackerHeaderCollapsed ? '▼' : '▲'}
         </button>
       </div>
 
-      {showColumnDialog && (
-        <div className="column-dialog">
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '8px' }}>
-            <input
-              type="text"
-              placeholder="Column name"
-              value={newColumnName}
-              onChange={(e) => setNewColumnName(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleAddColumn()}
-              style={{ flex: 1 }}
-            />
-            <button onClick={handleAddColumn}>Add</button>
+      {!trackerHeaderCollapsed && (
+        <>
+          <div className="tracker-actions">
+            <button onClick={handleExportJSON}>Export JSON</button>
+            <button onClick={handleExportCSV}>Export CSV</button>
+            <button onClick={() => setShowColumnDialog(!showColumnDialog)}>
+              {showColumnDialog ? 'Close Columns' : 'Add Column'}
+            </button>
+            <button className="secondary" onClick={handleClearAll}>
+              Clear All
+            </button>
           </div>
-          {customColumns.length > 0 && (
-            <div>
-              <p style={{ fontSize: '11px', color: '#9ca3af', marginBottom: '4px' }}>Custom Columns:</p>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                {customColumns.map(col => (
-                  <span key={col.id} style={{ 
-                    background: '#1e293b', 
-                    padding: '4px 8px', 
-                    borderRadius: '4px', 
-                    fontSize: '11px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px'
-                  }}>
-                    {col.name}
-                    <button 
-                      onClick={() => handleDeleteColumn(col.id)}
-                      style={{ 
-                        background: 'none', 
-                        border: 'none', 
-                        color: '#ef4444', 
-                        cursor: 'pointer',
-                        padding: '0',
-                        fontSize: '14px'
-                      }}
-                    >×</button>
-                  </span>
-                ))}
+
+          {showColumnDialog && (
+            <div className="column-dialog">
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '8px' }}>
+                <input
+                  type="text"
+                  placeholder="Column name"
+                  value={newColumnName}
+                  onChange={(e) => setNewColumnName(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleAddColumn()}
+                  style={{ flex: 1 }}
+                />
+                <button onClick={handleAddColumn}>Add</button>
               </div>
+              {customColumns.length > 0 && (
+                <div>
+                  <p style={{ fontSize: '11px', color: '#9ca3af', marginBottom: '4px' }}>Custom Columns:</p>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                    {customColumns.map(col => (
+                      <span key={col.id} style={{ 
+                        background: '#1e293b', 
+                        padding: '4px 8px', 
+                        borderRadius: '4px', 
+                        fontSize: '11px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '6px'
+                      }}>
+                        {col.name}
+                        <button 
+                          onClick={() => handleDeleteColumn(col.id)}
+                          style={{ 
+                            background: 'none', 
+                            border: 'none', 
+                            color: '#ef4444', 
+                            cursor: 'pointer',
+                            padding: '0',
+                            fontSize: '14px'
+                          }}
+                        >×</button>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
-        </div>
+        </>
       )}
 
       <div className="project-table-wrapper" style={{ overflowX: 'auto' }}>
@@ -345,7 +649,7 @@ function ProjectTracker({ projects, setProjects, users }) {
               <th>Start</th>
               <th>End</th>
               <th>Status</th>
-              <th>%</th>
+              <th>Documents</th>
               {customColumns.map(col => (
                 <th key={col.id}>{col.name}</th>
               ))}
@@ -361,6 +665,7 @@ function ProjectTracker({ projects, setProjects, users }) {
                   placeholder="Project name"
                   value={newProject.name}
                   onChange={(e) => setNewProject({ ...newProject, name: e.target.value })}
+                  style={{ backgroundColor: inputRowColors.name }}
                 />
               </td>
               <td>
@@ -369,6 +674,7 @@ function ProjectTracker({ projects, setProjects, users }) {
                   placeholder="Department"
                   value={newProject.assigned}
                   onChange={(e) => setNewProject({ ...newProject, assigned: e.target.value })}
+                  style={{ backgroundColor: inputRowColors.assigned }}
                 />
                 <datalist id="assignedDatalist">
                   {users.map((user, idx) => (
@@ -381,6 +687,7 @@ function ProjectTracker({ projects, setProjects, users }) {
                   type="date"
                   value={newProject.start}
                   onChange={(e) => setNewProject({ ...newProject, start: e.target.value })}
+                  style={{ backgroundColor: inputRowColors.start }}
                 />
               </td>
               <td>
@@ -388,12 +695,14 @@ function ProjectTracker({ projects, setProjects, users }) {
                   type="date"
                   value={newProject.end}
                   onChange={(e) => setNewProject({ ...newProject, end: e.target.value })}
+                  style={{ backgroundColor: inputRowColors.end }}
                 />
               </td>
               <td>
                 <select
                   value={newProject.status}
                   onChange={(e) => setNewProject({ ...newProject, status: e.target.value })}
+                  style={{ backgroundColor: inputRowColors.status }}
                 >
                   <option>Active</option>
                   <option>Planning</option>
@@ -402,13 +711,15 @@ function ProjectTracker({ projects, setProjects, users }) {
                 </select>
               </td>
               <td>
-                <input
-                  type="number"
-                  min="0"
-                  max="100"
-                  value={newProject.percent}
-                  onChange={(e) => setNewProject({ ...newProject, percent: parseInt(e.target.value) || 0 })}
-                />
+                <label style={{ cursor: 'pointer', fontSize: '12px', color: '#6b7280' }}>
+                  📎 Upload
+                  <input
+                    type="file"
+                    accept=".pdf,.ppt,.pptx"
+                    style={{ display: 'none' }}
+                    disabled
+                  />
+                </label>
               </td>
               {customColumns.map(col => (
                 <td key={col.id}>
@@ -525,24 +836,80 @@ function ProjectTracker({ projects, setProjects, users }) {
                     </select>
                   </td>
                   <td>
-                    <input
-                      type="number"
-                      min="0"
-                      max="100"
-                      value={project.percent}
-                      onChange={(e) => {
-                        setProjects(projects.map(p => 
-                          p.id === project.id ? { ...p, percent: parseInt(e.target.value) || 0 } : p
-                        ));
-                      }}
-                      style={{ width: '60px', padding: '4px 6px' }}
-                    />
-                    <span style={{ color: project.subActivities?.length > 0 ? '#10b981' : '#e5e7eb' }}>
-                      %
-                    </span>
-                    {project.subActivities?.length > 0 && (
-                      <span style={{ fontSize: '10px', color: '#6b7280', marginLeft: '4px' }}>(avg)</span>
-                    )}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                      {addingUrlToProjectId === project.id ? (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', padding: '6px', background: '#f9fafb', borderRadius: '4px' }}>
+                          <input
+                            type="text"
+                            placeholder="SharePoint/OneDrive URL or iframe code"
+                            value={sharePointUrlInput}
+                            onChange={(e) => setSharePointUrlInput(e.target.value)}
+                            onKeyDown={(e) => e.key === 'Enter' && handleAddSharePointUrl(project.id)}
+                            style={{ fontSize: '10px', padding: '4px', borderRadius: '3px', border: '1px solid #d1d5db' }}
+                            autoFocus
+                          />
+                          <div style={{ display: 'flex', gap: '4px' }}>
+                            <button
+                              onClick={() => handleAddSharePointUrl(project.id)}
+                              style={{ fontSize: '10px', padding: '3px 6px', flex: 1 }}
+                            >
+                              Add
+                            </button>
+                            <button
+                              onClick={() => { setAddingUrlToProjectId(null); setSharePointUrlInput(''); }}
+                              className="secondary"
+                              style={{ fontSize: '10px', padding: '3px 6px', flex: 1 }}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => setAddingUrlToProjectId(project.id)}
+                          style={{ fontSize: '11px', color: '#3b82f6', padding: '4px 8px', borderRadius: '4px', background: '#f3f4f6', textAlign: 'center', transition: 'all 0.2s', border: 'none', cursor: 'pointer' }}
+                        >
+                          🔗 Add Link
+                        </button>
+                      )}
+                      {project.documents && project.documents.length > 0 && (
+                        <div style={{ fontSize: '10px', maxHeight: '120px', overflowY: 'auto' }}>
+                          {project.documents.map(doc => (
+                            <div key={doc.id} style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '4px', background: '#f9fafb', borderRadius: '4px', marginBottom: '4px', justifyContent: 'space-between' }}>
+                              <span 
+                                title={doc.name} 
+                                onClick={() => onDocumentClick && onDocumentClick(doc)}
+                                style={{ 
+                                  flex: 1, 
+                                  overflow: 'hidden', 
+                                  textOverflow: 'ellipsis', 
+                                  whiteSpace: 'nowrap', 
+                                  cursor: 'pointer',
+                                  color: '#3b82f6',
+                                  transition: 'color 0.2s'
+                                }}
+                                onMouseEnter={(e) => e.target.style.color = '#2563eb'}
+                                onMouseLeave={(e) => e.target.style.color = '#3b82f6'}
+                              >
+                                {doc.isSharePointUrl ? '🔗' : getDocumentIcon(doc.type)} {doc.name.substring(0, 15)}
+                              </span>
+                              {docConversions?.[doc.id]?.status === 'converting' && (
+                                <span style={{ fontSize: '10px', color: '#6b7280' }}>Converting…</span>
+                              )}
+                              {doc.convertedPdfData && (
+                                <span title="Converted to PDF" style={{ fontSize: '10px', color: '#10b981' }}>PDF</span>
+                              )}
+                              <button
+                                onClick={() => handleDeleteDocument(project.id, doc.id)}
+                                style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '0', fontSize: '12px' }}
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </td>
                   {customColumns.map(col => (
                     <td key={col.id}>
@@ -613,14 +980,6 @@ function ProjectTracker({ projects, setProjects, users }) {
                           <option>Complete</option>
                           <option>On Hold</option>
                         </select>
-                        <input
-                          type="number"
-                          min="0"
-                          max="100"
-                          value={newSubActivity.percent}
-                          onChange={(e) => setNewSubActivity({ ...newSubActivity, percent: parseInt(e.target.value) || 0 })}
-                          style={{ width: '60px' }}
-                        />
                         <button onClick={() => handleAddSubActivity(project.id)} style={{ padding: '6px 10px' }}>
                           Add
                         </button>
@@ -704,15 +1063,72 @@ function ProjectTracker({ projects, setProjects, users }) {
                         </select>
                       </td>
                       <td style={{ fontSize: '13px' }}>
-                        <input
-                          type="number"
-                          min="0"
-                          max="100"
-                          value={sub.percent}
-                          onChange={(e) => handleUpdateSubActivity(project.id, sub.id, 'percent', parseInt(e.target.value) || 0)}
-                          style={{ width: '50px', padding: '2px 4px', fontSize: '12px' }}
-                        />
-                        %
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                          {addingUrlToSubActivityId === sub.id ? (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', padding: '4px', background: '#0a0f1a', borderRadius: '3px' }}>
+                              <input
+                                type="text"
+                                placeholder="SharePoint/OneDrive URL"
+                                value={subActivityUrlInput}
+                                onChange={(e) => setSubActivityUrlInput(e.target.value)}
+                                onKeyDown={(e) => e.key === 'Enter' && handleAddSubActivityUrl(project.id, sub.id)}
+                                style={{ fontSize: '9px', padding: '3px', borderRadius: '2px', border: '1px solid #374151' }}
+                                autoFocus
+                              />
+                              <div style={{ display: 'flex', gap: '3px' }}>
+                                <button
+                                  onClick={() => handleAddSubActivityUrl(project.id, sub.id)}
+                                  style={{ fontSize: '9px', padding: '2px 4px', flex: 1 }}
+                                >
+                                  Add
+                                </button>
+                                <button
+                                  onClick={() => { setAddingUrlToSubActivityId(null); setSubActivityUrlInput(''); }}
+                                  className="secondary"
+                                  style={{ fontSize: '9px', padding: '2px 4px', flex: 1 }}
+                                >
+                                  ✕
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <button
+                              onClick={() => setAddingUrlToSubActivityId(sub.id)}
+                              style={{ fontSize: '9px', color: '#3b82f6', padding: '3px 6px', borderRadius: '3px', background: '#0a0f1a', border: '1px solid #374151', cursor: 'pointer' }}
+                            >
+                              🔗 Link
+                            </button>
+                          )}
+                          {sub.documents && sub.documents.length > 0 && (
+                            <div style={{ fontSize: '9px', maxHeight: '80px', overflowY: 'auto' }}>
+                              {sub.documents.map(doc => (
+                                <div key={doc.id} style={{ display: 'flex', alignItems: 'center', gap: '2px', padding: '2px', background: '#0a0f1a', borderRadius: '2px', marginBottom: '2px' }}>
+                                  <span 
+                                    title={doc.name}
+                                    onClick={() => onDocumentClick && onDocumentClick(doc)}
+                                    style={{ 
+                                      flex: 1, 
+                                      overflow: 'hidden', 
+                                      textOverflow: 'ellipsis', 
+                                      whiteSpace: 'nowrap', 
+                                      cursor: 'pointer',
+                                      color: '#60a5fa',
+                                      fontSize: '9px'
+                                    }}
+                                  >
+                                    🔗 {doc.name.substring(0, 12)}
+                                  </span>
+                                  <button
+                                    onClick={() => handleDeleteSubActivityDocument(project.id, sub.id, doc.id)}
+                                    style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '0', fontSize: '10px' }}
+                                  >
+                                    ✕
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
                       </td>
                       {customColumns.map(col => (
                         <td key={col.id} style={{ fontSize: '13px' }}>

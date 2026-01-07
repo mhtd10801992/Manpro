@@ -5,8 +5,8 @@
 
 body {
   margin: 0;
-  background: #0f172a;
-  color: #e5e7eb;
+  background: #f8f9fa;
+  color: #1f2937;
 }
 
 .dashboard {
@@ -19,13 +19,14 @@ body {
 
 /* PANELS */
 .panel {
-  background: #111827;
-  border: 1px solid #1f2937;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
   border-radius: 8px;
   padding: 14px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 
 h3 {
@@ -36,7 +37,7 @@ h3 {
 
 .section label {
   font-size: 12px;
-  color: #9ca3af;
+  color: #6b7280;
   margin-top: 6px;
   display: block;
 }
@@ -45,22 +46,32 @@ input, select {
   width: 100%;
   padding: 6px 8px;
   border-radius: 6px;
-  border: 1px solid #374151;
-  background: #020617;
-  color: #e5e7eb;
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  color: #1f2937;
 }
 
 button {
   padding: 6px 10px;
   border-radius: 6px;
   border: none;
-  background: #2563eb;
+  background: #3b82f6;
   color: white;
   cursor: pointer;
+  transition: background 0.2s;
+}
+
+button:hover {
+  background: #2563eb;
 }
 
 button.secondary {
-  background: #374151;
+  background: #e5e7eb;
+  color: #1f2937;
+}
+
+button.secondary:hover {
+  background: #d1d5db;
 }
 
 .full-btn {
@@ -78,8 +89,8 @@ button.secondary {
 }
 
 .user-list li {
-  background: #020617;
-  border: 1px solid #1f2937;
+  background: #f3f4f6;
+  border: 1px solid #e5e7eb;
   padding: 4px 6px;
   border-radius: 4px;
   margin-bottom: 4px;
@@ -95,12 +106,12 @@ button.secondary {
 .project-table th,
 .project-table td {
   padding: 8px;
-  border-bottom: 1px solid #1f2937;
+  border-bottom: 1px solid #e5e7eb;
 }
 
 .project-table th {
-  background: #020617;
-  color: #9ca3af;
+  background: #f3f4f6;
+  color: #6b7280;
   position: sticky;
   top: 0;
 }
@@ -115,8 +126,8 @@ button.secondary {
 }
 
 .preview-panel {
-  background: #020617;
-  border: 1px solid #1f2937;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
   border-radius: 8px;
   padding: 12px;
   width: 100%;
@@ -127,6 +138,7 @@ button.secondary {
   display: flex;
   flex-direction: column;
   align-items: center;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 
 .preview-panel.collapsed {
@@ -161,8 +173,8 @@ button.secondary {
 /* Make the visible preview area inside the panel a perfect square (width == height) */
 .preview-body {
   margin-top: 10px;
-  background: #0f172a;
-  border: 1px dashed #374151;
+  background: #f9fafb;
+  border: 1px dashed #d1d5db;
   border-radius: 8px;
   width: 100%;
   max-width: 100%;
@@ -224,7 +236,7 @@ button.secondary {
   bottom: 20%;
   left: 2px;
   width: 2px;
-  background: #374151;
+  background: #d1d5db;
   border-radius: 4px;
 }
 .panel-header {
@@ -235,9 +247,9 @@ button.secondary {
 }
 
 .collapse-btn {
-  background: #0b1220;
-  border: 1px solid #1f2937;
-  color: var(--muted, #9ca3af);
+  background: #f3f4f6;
+  border: 1px solid #d1d5db;
+  color: #6b7280;
   cursor: pointer;
   font-size: 14px;
   padding: 6px;
@@ -251,6 +263,12 @@ button.secondary {
   right: 8px;
   top: 50%;
   transform: translateY(-50%);
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.collapse-btn:hover {
+  background: #e5e7eb;
+  border-color: #9ca3af;
 }
 
 .left-panel {
@@ -317,12 +335,12 @@ button.secondary {
 .gantt-container {
   margin-top: 10px;
   min-height: 120px;
-  color: #9ca3af;
+  color: #6b7280;
   font-size: 13px;
   padding: 8px;
   border-radius: 8px;
-  border: 1px dashed #26314a;
-  background: linear-gradient(180deg, rgba(16,24,40,0.4), rgba(8,12,20,0.2));
+  border: 1px dashed #d1d5db;
+  background: #f9fafb;
   overflow: auto;
 }
 

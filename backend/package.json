@@ -3,11 +3,17 @@
   "version": "1.0.0",
   "description": "Backend services for ManPro project management",
   "type": "module",
-  "main": "index.js",
+  "main": "server.js",
   "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
     "test": "echo \"No tests yet\" && exit 0"
   },
   "keywords": ["project-management", "services"],
   "author": "",
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2"
+  }
 }

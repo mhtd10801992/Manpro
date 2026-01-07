@@ -11,13 +11,14 @@ export const sessionService = {
     if (hasFirestore()) {
       try {
         const db = window.db;
-        // Store in organized structure: manpro/sessions/data/{sessionName}
-        const sessionRef = doc(db, 'manpro', 'sessions', 'data', sessionName);
+        // Store in sessions collection with sessionName as doc id
+        const sessionRef = doc(db, 'sessions', sessionName);
         await setDoc(sessionRef, {
           data,
           timestamp: Date.now(),
           type: 'session'
-        });
+        }, { merge: false });
+        console.log(`Session saved to sessions/${sessionName}`);
         return;
       } catch (error) {
         console.error('Firebase save error, falling back to localStorage:', error);
@@ -35,13 +36,16 @@ export const sessionService = {
     if (hasFirestore()) {
       try {
         const db = window.db;
-        // Load from organized structure: manpro/sessions/data/{sessionName}
-        const sessionRef = doc(db, 'manpro', 'sessions', 'data', sessionName);
+        // Load from sessions collection
+        const sessionRef = doc(db, 'sessions', sessionName);
         const docSnap = await getDoc(sessionRef);
         if (docSnap.exists()) {
           const sessionDoc = docSnap.data();
-          // Return data field if it exists, otherwise return rows for backward compatibility
-          return sessionDoc.data || sessionDoc.rows;
+          console.log(`Loaded session from sessions/${sessionName}:`, sessionDoc);
+          // Prefer nested data if present, then unwrap double-nested shapes
+          if (sessionDoc?.data?.data) return sessionDoc.data.data;
+          if (sessionDoc?.data) return sessionDoc.data;
+          if (sessionDoc?.rows) return sessionDoc.rows;
         }
       } catch (error) {
         console.error('Firebase load error, falling back to localStorage:', error);
@@ -49,6 +53,7 @@ export const sessionService = {
     }
     // Fallback to localStorage
     const session = _memorySessions[sessionName];
+    if (session?.data?.data) return session.data.data;
     return session?.data || session?.rows || null;
   },
 
@@ -56,9 +61,10 @@ export const sessionService = {
     if (hasFirestore()) {
       try {
         const db = window.db;
-        // Get all sessions from organized structure
-        const sessionsRef = collection(db, 'manpro', 'sessions', 'data');
+        // Get all sessions from sessions collection
+        const sessionsRef = collection(db, 'sessions');
         const snapshot = await getDocs(sessionsRef);
+        console.log(`Found ${snapshot.docs.length} sessions`);
         return snapshot.docs.map(doc => doc.id);
       } catch (error) {
         console.error('Firebase getAllSessions error, falling back to localStorage:', error);
@@ -72,13 +78,14 @@ export const sessionService = {
     if (hasFirestore()) {
       try {
         const db = window.db;
-        // Store in organized structure: manpro/users/data/userList
-        const usersRef = doc(db, 'manpro', 'users', 'data', 'userList');
+        // Store in users collection
+        const usersRef = doc(db, 'users', 'list');
         await setDoc(usersRef, {
           users,
           timestamp: Date.now(),
           type: 'users'
-        });
+        }, { merge: false });
+        console.log('Users saved to users/list');
         return;
       } catch (error) {
         console.error('Firebase save users error, falling back to localStorage:', error);
@@ -95,10 +102,11 @@ export const sessionService = {
     if (hasFirestore()) {
       try {
         const db = window.db;
-        // Load from organized structure: manpro/users/data/userList
-        const usersRef = doc(db, 'manpro', 'users', 'data', 'userList');
+        // Load from users collection
+        const usersRef = doc(db, 'users', 'list');
         const docSnap = await getDoc(usersRef);
         if (docSnap.exists()) {
+          console.log('Users loaded from users/list');
           return docSnap.data().users;
         }
       } catch (error) {

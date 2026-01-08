@@ -175,9 +175,8 @@ function App() {
           subActivities: []
         }));
       } else {
-        // New format: object with projects array
-        const unwrapped = sessionData.data || sessionData; // support double-wrapped data
-        loadedProjects = unwrapped.projects || [];
+        // New format: object with projects property
+        loadedProjects = sessionData.projects || [];
       }
       
       setProjects(loadedProjects);

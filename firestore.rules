@@ -1,15 +1,24 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // ManPro Data - Organized by collection type
-    match /manpro/{collectionType}/{documentId} {
-      // collectionType can be: sessions, projects, users, settings
+    // Sessions collection - direct access
+    match /sessions/{sessionId} {
       allow read, write: if true; // TODO: Add authentication in production
+    }
+    
+    // Users collection - direct access
+    match /users/{userId} {
+      allow read, write: if true; // TODO: Add authentication in production
+    }
+    
+    // ManPro Data - Organized by collection type (legacy structure)
+    match /manpro/{collectionType}/{documentId} {
+      allow read, write: if true;
     }
     
     // ManPro subcollections (sessions/data/*, users/data/*, etc.)
     match /manpro/{collectionType}/data/{documentId} {
-      allow read, write: if true; // TODO: Add authentication in production
+      allow read, write: if true;
     }
     
     // AI Workflow diagrams (existing - keep separate)

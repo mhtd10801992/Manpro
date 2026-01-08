@@ -1,31 +1,42 @@
 // Session service - handles cloud and local storage for sessions
 import { collection, doc, setDoc, getDoc, getDocs } from 'firebase/firestore';
 
-const hasFirestore = () => typeof window !== 'undefined' && window.db;
+const hasFirestore = () => {
+  const hasDb = typeof window !== 'undefined' && window.db;
+  if (!hasDb) {
+    console.warn('⚠️ Firebase Firestore not available (window.db is undefined)');
+  }
+  return hasDb;
+};
+
 const _memorySessions = typeof localStorage !== 'undefined' 
   ? JSON.parse(localStorage.getItem('cloudSessions') || '{}')
   : {};
 
 export const sessionService = {
   async saveSession(sessionName, data) {
+    console.log(`🔄 Saving session: ${sessionName}`);
     if (hasFirestore()) {
       try {
         const db = window.db;
+        console.log('✅ Firebase Firestore is available');
         // Store in sessions collection with sessionName as doc id
         const sessionRef = doc(db, 'sessions', sessionName);
+        console.log(`📝 Session reference path: sessions/${sessionName}`);
+        console.log(`📦 Data to save:`, data);
         await setDoc(sessionRef, {
-          data,
+          ...data,
           timestamp: Date.now(),
           type: 'session'
         }, { merge: false });
-        console.log(`Session saved to sessions/${sessionName}`);
+        console.log(`✅ Session successfully saved to Firestore: sessions/${sessionName}`);
         return;
       } catch (error) {
         console.error('Firebase save error, falling back to localStorage:', error);
       }
     }
     // Fallback to localStorage
-    _memorySessions[sessionName] = { data, timestamp: Date.now() };
+    _memorySessions[sessionName] = { ...data, timestamp: Date.now() };
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem('cloudSessions', JSON.stringify(_memorySessions));
     }
@@ -33,19 +44,25 @@ export const sessionService = {
   },
 
   async loadSession(sessionName) {
+    console.log(`🔄 Loading session: ${sessionName}`);
     if (hasFirestore()) {
       try {
         const db = window.db;
+        console.log('✅ Firebase Firestore is available');
         // Load from sessions collection
         const sessionRef = doc(db, 'sessions', sessionName);
+        console.log(`📝 Session reference path: sessions/${sessionName}`);
         const docSnap = await getDoc(sessionRef);
         if (docSnap.exists()) {
           const sessionDoc = docSnap.data();
-          console.log(`Loaded session from sessions/${sessionName}:`, sessionDoc);
-          // Prefer nested data if present, then unwrap double-nested shapes
-          if (sessionDoc?.data?.data) return sessionDoc.data.data;
-          if (sessionDoc?.data) return sessionDoc.data;
-          if (sessionDoc?.rows) return sessionDoc.rows;
+          console.log(`✅ Session loaded from Firestore:`, sessionDoc);
+          // Return the session data (which includes projects, timestamp, etc.)
+          // Remove the metadata fields (timestamp, type) that shouldn't be in the returned data
+          const { timestamp, type, ...sessionData } = sessionDoc;
+          console.log('📦 Returning session data:', sessionData);
+          return sessionData;
+        } else {
+          console.warn(`⚠️ Session not found in Firestore: ${sessionName}`);
         }
       } catch (error) {
         console.error('Firebase load error, falling back to localStorage:', error);
@@ -53,23 +70,33 @@ export const sessionService = {
     }
     // Fallback to localStorage
     const session = _memorySessions[sessionName];
-    if (session?.data?.data) return session.data.data;
-    return session?.data || session?.rows || null;
+    if (!session) return null;
+    // Remove metadata fields from localStorage too
+    const { timestamp, type, ...sessionData } = session;
+    return sessionData;
   },
 
   async getAllSessions() {
+    console.log('🔄 Fetching all sessions...');
     if (hasFirestore()) {
       try {
         const db = window.db;
+        console.log('✅ Firebase Firestore is available');
         // Get all sessions from sessions collection
         const sessionsRef = collection(db, 'sessions');
         const snapshot = await getDocs(sessionsRef);
-        console.log(`Found ${snapshot.docs.length} sessions`);
-        return snapshot.docs.map(doc => doc.id);
+        const sessionIds = snapshot.docs.map(d => d.id);
+        console.log(`✅ Found ${snapshot.docs.length} sessions in Firestore:`, sessionIds);
+        snapshot.docs.forEach(doc => {
+          console.log(`  📄 ${doc.id}:`, doc.data());
+        });
+        return sessionIds;
       } catch (error) {
-        console.error('Firebase getAllSessions error, falling back to localStorage:', error);
+        console.error('Firebase getAllSessions error:', error);
+        // Fall through to localStorage if Firebase fails
       }
     }
+    console.log('Using localStorage sessions:', Object.keys(_memorySessions));
     return Object.keys(_memorySessions);
   },
 

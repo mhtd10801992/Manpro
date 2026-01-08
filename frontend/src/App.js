@@ -50,20 +50,38 @@ function App() {
     localStorage.setItem('leftCollapsed', leftCollapsed ? '1' : '0');
   }, [leftCollapsed]);
 
+  // Remove undefined values from objects (Firestore doesn't allow undefined)
+  const removeUndefined = (obj) => {
+    if (Array.isArray(obj)) {
+      return obj.map(item => removeUndefined(item));
+    }
+    if (obj !== null && typeof obj === 'object') {
+      const cleaned = {};
+      Object.keys(obj).forEach(key => {
+        const value = obj[key];
+        if (value !== undefined) {
+          cleaned[key] = removeUndefined(value);
+        }
+      });
+      return cleaned;
+    }
+    return obj;
+  };
+
   // Build a sanitized project list for saving (no large base64 blobs)
   const sanitizeProjectsForSave = (list) => {
-    return list.map(p => {
+    const sanitized = list.map(p => {
       const docs = (p.documents || []).map(d => ({
         id: d.id,
-        name: d.name,
-        type: d.type,
-        size: d.size,
-        uploadedAt: d.uploadedAt,
-        storageUrl: d.storageUrl,
-        storagePath: d.storagePath,
-        isSharePointUrl: d.isSharePointUrl
+        name: d.name || '',
+        type: d.type || '',
+        size: d.size || 0,
+        uploadedAt: d.uploadedAt || '',
+        storageUrl: d.storageUrl || '',
+        storagePath: d.storagePath || '',
+        isSharePointUrl: d.isSharePointUrl || false
       }));
-      const sanitized = {
+      const sanitizedProject = {
         id: p.id,
         name: p.name || '',
         assigned: p.assigned || '',
@@ -74,16 +92,16 @@ function App() {
       };
       // Recursively sanitize sub-activities and their documents
       if (p.subActivities && p.subActivities.length > 0) {
-        sanitized.subActivities = p.subActivities.map(sub => {
+        sanitizedProject.subActivities = p.subActivities.map(sub => {
           const subDocs = (sub.documents || []).map(d => ({
             id: d.id,
-            name: d.name,
-            type: d.type,
-            size: d.size,
-            uploadedAt: d.uploadedAt,
-            storageUrl: d.storageUrl,
-            storagePath: d.storagePath,
-            isSharePointUrl: d.isSharePointUrl
+            name: d.name || '',
+            type: d.type || '',
+            size: d.size || 0,
+            uploadedAt: d.uploadedAt || '',
+            storageUrl: d.storageUrl || '',
+            storagePath: d.storagePath || '',
+            isSharePointUrl: d.isSharePointUrl || false
           }));
           const sanitizedSub = {
             id: sub.id,
@@ -107,13 +125,16 @@ function App() {
         });
       }
       if (p.customData && Object.keys(p.customData).length > 0) {
-        sanitized.customData = p.customData;
+        sanitizedProject.customData = p.customData;
       }
       if (docs.length > 0) {
-        sanitized.documents = docs;
+        sanitizedProject.documents = docs;
       }
-      return sanitized;
+      return sanitizedProject;
     });
+    
+    // Remove any remaining undefined values
+    return removeUndefined(sanitized);
   };
 
   // Auto-save projects when they change if there's an active session

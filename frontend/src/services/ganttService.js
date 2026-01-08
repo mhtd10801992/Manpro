@@ -48,8 +48,15 @@ export const ganttService = {
     projects.forEach((p, idx) => {
       const startIso = this.parseDate(p.start);
       const endIso = this.parseDate(p.end);
-      const start = startIso || endIso || today;
-      const end = endIso || startIso || start;
+      
+      // Ensure valid dates, default to today
+      let start = startIso || today;
+      let end = endIso || today;
+      
+      // Ensure end is not before start
+      if (start && end && end < start) {
+        end = start;
+      }
 
       // Add main project task
       const mainTaskId = 'T' + (idx + 1);
@@ -58,7 +65,7 @@ export const ganttService = {
         name: p.name || `Task ${idx + 1}`,
         start,
         end,
-        progress: Math.round(p.percent) || 0,
+        progress: Math.min(100, Math.max(0, Math.round(p.percent) || 0)),
         custom_class: 'main-task'
       });
 
@@ -67,15 +74,22 @@ export const ganttService = {
         p.subActivities.forEach((sub, subIdx) => {
           const subStartIso = this.parseDate(sub.start);
           const subEndIso = this.parseDate(sub.end);
-          const subStart = subStartIso || subEndIso || start;
-          const subEnd = subEndIso || subStartIso || subStart;
+          
+          // Ensure valid dates for sub-activities
+          let subStart = subStartIso || start;
+          let subEnd = subEndIso || subStart;
+          
+          // Ensure end is not before start
+          if (subStart && subEnd && subEnd < subStart) {
+            subEnd = subStart;
+          }
 
           tasks.push({
             id: `${mainTaskId}_${subIdx + 1}`,
             name: `  └─ ${sub.name}`,
             start: subStart,
             end: subEnd,
-            progress: Math.round(sub.percent) || 0,
+            progress: Math.min(100, Math.max(0, Math.round(sub.percent) || 0)),
             custom_class: 'sub-task',
             dependencies: mainTaskId
           });

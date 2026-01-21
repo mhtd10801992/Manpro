@@ -1,0 +1,6 @@
+id,name,date,severity,status,description
+1,Login button not working,2024-01-10,High,Open,Users unable to log in
+2,UI misalignment on mobile,2024-01-11,Medium,Open,Layout breaks on small screens
+3,Database connection timeout,2024-01-11,Critical,Closed,Fixed connection pooling
+4,Missing form validation,2024-01-12,Medium,In Progress,Adding client-side validation
+5,Performance degradation,2024-01-12,High,Open,Page load time increased

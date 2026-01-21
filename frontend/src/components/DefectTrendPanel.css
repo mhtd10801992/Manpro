@@ -1,0 +1,358 @@
+/* Defect Trend Panel Styles */
+
+.defect-panel {
+  display: flex;
+  flex-direction: column;
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  margin: 10px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease;
+}
+
+.defect-panel.collapsed {
+  margin: 10px;
+  border-radius: 4px;
+}
+
+/* Header */
+.defect-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 15px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-radius: 4px 4px 0 0;
+  user-select: none;
+}
+
+.defect-panel.collapsed .defect-header {
+  border-radius: 4px;
+}
+
+.defect-title-section {
+  display: flex;
+  align-items: center;
+  flex: 1;
+}
+
+.collapse-btn {
+  background: none;
+  border: none;
+  color: white;
+  cursor: pointer;
+  font-size: 16px;
+  padding: 0;
+  margin-right: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  transition: transform 0.3s ease;
+}
+
+.collapse-btn:hover {
+  transform: scale(1.05);
+}
+
+/* Controls */
+.defect-controls {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.view-mode-select {
+  padding: 6px 10px;
+  border: none;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
+  cursor: pointer;
+  font-size: 13px;
+  transition: background 0.3s ease;
+}
+
+.view-mode-select:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.view-mode-select option {
+  background: #667eea;
+  color: white;
+}
+
+.upload-btn {
+  padding: 6px 12px;
+  background: rgba(255, 255, 255, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 3px;
+  color: white;
+  cursor: pointer;
+  font-size: 13px;
+  transition: all 0.3s ease;
+}
+
+.upload-btn:hover {
+  background: rgba(255, 255, 255, 0.35);
+  transform: translateY(-1px);
+}
+
+.upload-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Content */
+.defect-content {
+  padding: 15px;
+  overflow-y: auto;
+  flex: 1;
+  background: #f9f9f9;
+}
+
+.defect-panel.collapsed .defect-content {
+  display: none;
+}
+
+/* Error and Info Messages */
+.error-message {
+  padding: 10px 12px;
+  background: #fee;
+  border: 1px solid #fcc;
+  border-radius: 3px;
+  color: #c00;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+.file-info {
+  padding: 10px 12px;
+  background: #eef;
+  border: 1px solid #cce;
+  border-radius: 3px;
+  color: #006;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+.file-info p {
+  margin: 5px 0;
+}
+
+/* Upload Prompt */
+.upload-prompt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  text-align: center;
+  color: #666;
+  border: 2px dashed #ddd;
+  border-radius: 4px;
+  background: #fafafa;
+  min-height: 200px;
+}
+
+.defect-panel.drag-over .upload-prompt {
+  background: #f0f7ff;
+  border-color: #667eea;
+  color: #667eea;
+}
+
+.upload-prompt p {
+  margin: 5px 0;
+  font-size: 14px;
+}
+
+.upload-prompt p:first-child {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+/* Statistics Section */
+.statistics-section {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 15px;
+}
+
+.stat-card {
+  background: white;
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.stat-card h4 {
+  margin: 0 0 8px 0;
+  font-size: 13px;
+  color: #667eea;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.stat-card p {
+  margin: 4px 0;
+  font-size: 13px;
+  color: #333;
+}
+
+.stat-value {
+  font-size: 24px;
+  font-weight: bold;
+  color: #667eea;
+  margin: 5px 0;
+}
+
+.severity-badge {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-size: 12px;
+  font-weight: 600;
+  margin-right: 5px;
+  color: white;
+}
+
+.severity-badge.critical {
+  background: #ff4444;
+}
+
+.severity-badge.high {
+  background: #ff8844;
+}
+
+.severity-badge.medium {
+  background: #ffaa00;
+}
+
+.severity-badge.low {
+  background: #88cc00;
+}
+
+/* Gantt Container */
+.gantt-container {
+  position: relative;
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-top: 10px;
+}
+
+.gantt-wrapper {
+  overflow-x: auto;
+  overflow-y: auto;
+  position: relative;
+  background: white;
+}
+
+#defect-gantt {
+  width: 100%;
+  height: 100%;
+  background: white;
+}
+
+.resize-handle {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: #ddd;
+  cursor: ns-resize;
+  transition: background 0.2s ease;
+}
+
+.resize-handle:hover {
+  background: #667eea;
+}
+
+/* Custom Gantt Chart Styling */
+.gantt-container .g-grid .g-grid-row {
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.gantt-container .g-grid .g-grid-row:hover {
+  background: #f9f9f9;
+}
+
+.defect-group .bar {
+  background: #667eea;
+  opacity: 0.7;
+}
+
+.defect-critical .bar {
+  background: #ff4444;
+}
+
+.defect-high .bar {
+  background: #ff8844;
+}
+
+.defect-medium .bar {
+  background: #ffaa00;
+}
+
+.defect-low .bar {
+  background: #88cc00;
+}
+
+/* Defect Popup */
+.defect-popup {
+  padding: 10px;
+  background: white;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.defect-popup h4 {
+  margin: 0 0 8px 0;
+  color: #333;
+  font-size: 13px;
+}
+
+.defect-popup p {
+  margin: 4px 0;
+  color: #666;
+}
+
+.defect-popup strong {
+  color: #333;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .statistics-section {
+    grid-template-columns: 1fr;
+  }
+
+  .defect-controls {
+    flex-wrap: wrap;
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .view-mode-select,
+  .upload-btn {
+    font-size: 12px;
+    padding: 5px 8px;
+  }
+}
+
+@media print {
+  .defect-header {
+    background: #333;
+  }
+
+  .defect-controls {
+    display: none;
+  }
+}

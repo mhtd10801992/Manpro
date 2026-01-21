@@ -1,6 +1,13 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
+    // Uploaded Documents - CSV, Excel files
+    match /uploads/{allPaths=**} {
+      allow read: if true;
+      allow write: if true;
+      allow delete: if true;
+    }
+
     // ManPro Data Storage - Organized by data type
     match /manpro/{dataType}/{fileId} {
       // dataType can be: images, sessions, exports, documents

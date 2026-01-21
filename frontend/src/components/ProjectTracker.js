@@ -1,21 +1,31 @@
 import React, { useState, useRef, useEffect } from 'react';
 import projectService from '../services/projectService';
 
+// Light color palette
+const lightColors = [
+  '#fce7f3', // light pink
+  '#dbeafe', // light blue
+  '#dcfce7', // light green
+  '#fef3c7', // light yellow
+  '#f3e8ff', // light purple
+  '#e0e7ff', // light indigo
+  '#cffafe', // light cyan
+  '#fecaca', // light red
+  '#fed7aa', // light orange
+  '#f5d5e3', // light rose
+];
+
 // Generate random light color
 const getRandomLightColor = () => {
-  const lightColors = [
-    '#fce7f3', // light pink
-    '#dbeafe', // light blue
-    '#dcfce7', // light green
-    '#fef3c7', // light yellow
-    '#f3e8ff', // light purple
-    '#e0e7ff', // light indigo
-    '#cffafe', // light cyan
-    '#fecaca', // light red
-    '#fed7aa', // light orange
-    '#f5d5e3', // light rose
-  ];
   return lightColors[Math.floor(Math.random() * lightColors.length)];
+};
+
+// Get deterministic light color based on ID
+const getLightColorById = (id, field) => {
+  const hash = (id.toString() + (field || '')).split('').reduce((acc, char) => {
+    return acc + char.charCodeAt(0);
+  }, 0);
+  return lightColors[hash % lightColors.length];
 };
 
 function ProjectTracker({ projects, setProjects, users, onDocumentClick, docConversions }) {
@@ -52,6 +62,13 @@ function ProjectTracker({ projects, setProjects, users, onDocumentClick, docConv
     end: getRandomLightColor(),
     status: getRandomLightColor(),
     percent: getRandomLightColor()
+  });
+  const [subActivityRowColors, setSubActivityRowColors] = useState({
+    name: getRandomLightColor(),
+    assigned: getRandomLightColor(),
+    start: getRandomLightColor(),
+    end: getRandomLightColor(),
+    status: getRandomLightColor()
   });
   const [uploadingProjectId, setUploadingProjectId] = useState(null);
   const [addingUrlToProjectId, setAddingUrlToProjectId] = useState(null);
@@ -184,7 +201,7 @@ function ProjectTracker({ projects, setProjects, users, onDocumentClick, docConv
     
     setProjects([...projects, { ...newProject, id: Date.now(), subActivities: [] }]);
     
-    // Reset form
+    // Reset form and regenerate colors
     setNewProject({
       name: '',
       assigned: '',
@@ -192,6 +209,16 @@ function ProjectTracker({ projects, setProjects, users, onDocumentClick, docConv
       end: '',
       status: 'Active',
       percent: 0
+    });
+    
+    // Regenerate input row colors
+    setInputRowColors({
+      name: getRandomLightColor(),
+      assigned: getRandomLightColor(),
+      start: getRandomLightColor(),
+      end: getRandomLightColor(),
+      status: getRandomLightColor(),
+      percent: getRandomLightColor()
     });
   };
 
@@ -220,6 +247,15 @@ function ProjectTracker({ projects, setProjects, users, onDocumentClick, docConv
       percent: 0
     });
     setAddingSubTo(null);
+    
+    // Regenerate sub-activity input row colors
+    setSubActivityRowColors({
+      name: getRandomLightColor(),
+      assigned: getRandomLightColor(),
+      start: getRandomLightColor(),
+      end: getRandomLightColor(),
+      status: getRandomLightColor()
+    });
   };
 
   const handleDeleteProject = (id) => {
@@ -665,7 +701,7 @@ function ProjectTracker({ projects, setProjects, users, onDocumentClick, docConv
                   placeholder="Project name"
                   value={newProject.name}
                   onChange={(e) => setNewProject({ ...newProject, name: e.target.value })}
-                  style={{ backgroundColor: inputRowColors.name }}
+                  style={{ backgroundColor: inputRowColors.name, border: '1px solid #e5e7eb', color: '#0f172a', padding: '4px 6px', borderRadius: '4px' }}
                 />
               </td>
               <td>
@@ -674,7 +710,7 @@ function ProjectTracker({ projects, setProjects, users, onDocumentClick, docConv
                   placeholder="Department"
                   value={newProject.assigned}
                   onChange={(e) => setNewProject({ ...newProject, assigned: e.target.value })}
-                  style={{ backgroundColor: inputRowColors.assigned }}
+                  style={{ backgroundColor: inputRowColors.assigned, border: '1px solid #e5e7eb', color: '#0f172a', padding: '4px 6px', borderRadius: '4px', width: '100%' }}
                 />
                 <datalist id="assignedDatalist">
                   {users.map((user, idx) => (
@@ -687,7 +723,7 @@ function ProjectTracker({ projects, setProjects, users, onDocumentClick, docConv
                   type="date"
                   value={newProject.start}
                   onChange={(e) => setNewProject({ ...newProject, start: e.target.value })}
-                  style={{ backgroundColor: inputRowColors.start }}
+                  style={{ backgroundColor: inputRowColors.start, border: '1px solid #e5e7eb', color: '#0f172a', padding: '4px 6px', borderRadius: '4px', width: '100%' }}
                 />
               </td>
               <td>
@@ -695,14 +731,14 @@ function ProjectTracker({ projects, setProjects, users, onDocumentClick, docConv
                   type="date"
                   value={newProject.end}
                   onChange={(e) => setNewProject({ ...newProject, end: e.target.value })}
-                  style={{ backgroundColor: inputRowColors.end }}
+                  style={{ backgroundColor: inputRowColors.end, border: '1px solid #e5e7eb', color: '#0f172a', padding: '4px 6px', borderRadius: '4px', width: '100%' }}
                 />
               </td>
               <td>
                 <select
                   value={newProject.status}
                   onChange={(e) => setNewProject({ ...newProject, status: e.target.value })}
-                  style={{ backgroundColor: inputRowColors.status }}
+                  style={{ backgroundColor: inputRowColors.status, border: '1px solid #e5e7eb', color: '#0f172a', padding: '4px 6px', borderRadius: '4px', width: '100%' }}
                 >
                   <option>Active</option>
                   <option>Planning</option>
@@ -770,9 +806,9 @@ function ProjectTracker({ projects, setProjects, users, onDocumentClick, docConv
                           fontWeight: 'bold',
                           padding: '4px 6px',
                           fontSize: '14px',
-                          background: '#1a1f2e',
-                          border: '1px solid #2d3748',
-                          color: '#e5e7eb',
+                          backgroundColor: getLightColorById(project.id, 'name'),
+                          border: '1px solid #e5e7eb',
+                          color: '#0f172a',
                           borderRadius: '4px'
                         }}
                       />
@@ -792,7 +828,7 @@ function ProjectTracker({ projects, setProjects, users, onDocumentClick, docConv
                           p.id === project.id ? { ...p, assigned: e.target.value } : p
                         ));
                       }}
-                      style={{ width: '100%', padding: '4px 6px', background: '#1a1f2e', border: '1px solid #2d3748', color: '#e5e7eb' }}
+                      style={{ width: '100%', padding: '4px 6px', backgroundColor: getLightColorById(project.id, 'assigned'), border: '1px solid #e5e7eb', color: '#0f172a', borderRadius: '4px' }}
                     />
                   </td>
                   <td>
@@ -804,7 +840,7 @@ function ProjectTracker({ projects, setProjects, users, onDocumentClick, docConv
                           p.id === project.id ? { ...p, start: e.target.value } : p
                         ));
                       }}
-                      style={{ width: '100%', padding: '4px 6px', background: '#1a1f2e', border: '1px solid #2d3748', color: '#e5e7eb' }}
+                      style={{ width: '100%', padding: '4px 6px', backgroundColor: getLightColorById(project.id, 'start'), border: '1px solid #e5e7eb', color: '#0f172a', borderRadius: '4px' }}
                     />
                   </td>
                   <td>
@@ -816,7 +852,7 @@ function ProjectTracker({ projects, setProjects, users, onDocumentClick, docConv
                           p.id === project.id ? { ...p, end: e.target.value } : p
                         ));
                       }}
-                      style={{ width: '100%', padding: '4px 6px', background: '#1a1f2e', border: '1px solid #2d3748', color: '#e5e7eb' }}
+                      style={{ width: '100%', padding: '4px 6px', backgroundColor: getLightColorById(project.id, 'end'), border: '1px solid #e5e7eb', color: '#0f172a', borderRadius: '4px' }}
                     />
                   </td>
                   <td>
@@ -827,7 +863,7 @@ function ProjectTracker({ projects, setProjects, users, onDocumentClick, docConv
                           p.id === project.id ? { ...p, status: e.target.value } : p
                         ));
                       }}
-                      style={{ width: '100%', padding: '4px 6px', background: '#1a1f2e', border: '1px solid #2d3748', color: '#e5e7eb' }}
+                      style={{ width: '100%', padding: '4px 6px', backgroundColor: getLightColorById(project.id, 'status'), border: '1px solid #e5e7eb', color: '#0f172a', borderRadius: '4px' }}
                     >
                       <option>Active</option>
                       <option>Planning</option>
@@ -942,38 +978,38 @@ function ProjectTracker({ projects, setProjects, users, onDocumentClick, docConv
                 {/* Sub-activity Input Row */}
                 {addingSubTo === project.id && (
                   <tr className="sub-activity-input-row">
-                    <td colSpan={7 + customColumns.length} style={{ padding: '8px', background: '#0a1628' }}>
+                    <td colSpan={7 + customColumns.length} style={{ padding: '8px', background: '#f9fafb' }}>
                       <div style={{ display: 'flex', gap: '6px', alignItems: 'center', paddingLeft: '30px' }}>
                         <input
                           type="text"
                           placeholder="Sub-activity name"
                           value={newSubActivity.name}
                           onChange={(e) => setNewSubActivity({ ...newSubActivity, name: e.target.value })}
-                          style={{ flex: '1', minWidth: '120px' }}
+                          style={{ flex: '1', minWidth: '120px', backgroundColor: subActivityRowColors.name, border: '1px solid #e5e7eb', color: '#0f172a', padding: '4px 6px', borderRadius: '4px' }}
                         />
                         <input
                           list="assignedDatalist"
                           placeholder="Assigned"
                           value={newSubActivity.assigned}
                           onChange={(e) => setNewSubActivity({ ...newSubActivity, assigned: e.target.value })}
-                          style={{ width: '120px' }}
+                          style={{ width: '120px', backgroundColor: subActivityRowColors.assigned, border: '1px solid #e5e7eb', color: '#0f172a', padding: '4px 6px', borderRadius: '4px' }}
                         />
                         <input
                           type="date"
                           value={newSubActivity.start}
                           onChange={(e) => setNewSubActivity({ ...newSubActivity, start: e.target.value })}
-                          style={{ width: '130px' }}
+                          style={{ width: '130px', backgroundColor: subActivityRowColors.start, border: '1px solid #e5e7eb', color: '#0f172a', padding: '4px 6px', borderRadius: '4px' }}
                         />
                         <input
                           type="date"
                           value={newSubActivity.end}
                           onChange={(e) => setNewSubActivity({ ...newSubActivity, end: e.target.value })}
-                          style={{ width: '130px' }}
+                          style={{ width: '130px', backgroundColor: subActivityRowColors.end, border: '1px solid #e5e7eb', color: '#0f172a', padding: '4px 6px', borderRadius: '4px' }}
                         />
                         <select
                           value={newSubActivity.status}
                           onChange={(e) => setNewSubActivity({ ...newSubActivity, status: e.target.value })}
-                          style={{ width: '100px' }}
+                          style={{ width: '100px', backgroundColor: subActivityRowColors.status, border: '1px solid #e5e7eb', color: '#0f172a', padding: '4px 6px', borderRadius: '4px' }}
                         >
                           <option>Active</option>
                           <option>Planning</option>
@@ -1017,7 +1053,7 @@ function ProjectTracker({ projects, setProjects, users, onDocumentClick, docConv
                             type="text"
                             value={sub.name}
                             onChange={(e) => handleUpdateSubActivity(project.id, sub.id, 'name', e.target.value)}
-                            style={{ flex: 1, padding: '2px 4px', fontSize: '12px', background: '#0f1729', border: '1px solid #1f2937', color: '#e5e7eb' }}
+                            style={{ flex: 1, padding: '2px 4px', fontSize: '12px', backgroundColor: getLightColorById(sub.id, 'name'), border: '1px solid #e5e7eb', color: '#0f172a', borderRadius: '3px' }}
                           />
                           {sub.subActivities?.length > 0 && (
                             <span style={{ fontSize: '10px', color: '#6b7280' }}>
@@ -1031,7 +1067,7 @@ function ProjectTracker({ projects, setProjects, users, onDocumentClick, docConv
                           list="assignedDatalist"
                           value={sub.assigned}
                           onChange={(e) => handleUpdateSubActivity(project.id, sub.id, 'assigned', e.target.value)}
-                          style={{ width: '100%', padding: '2px 4px', fontSize: '12px', background: '#0f1729', border: '1px solid #1f2937', color: '#e5e7eb' }}
+                          style={{ width: '100%', padding: '2px 4px', fontSize: '12px', backgroundColor: getLightColorById(sub.id, 'assigned'), border: '1px solid #e5e7eb', color: '#0f172a', borderRadius: '3px' }}
                         />
                       </td>
                       <td style={{ fontSize: '13px' }}>
@@ -1039,7 +1075,7 @@ function ProjectTracker({ projects, setProjects, users, onDocumentClick, docConv
                           type="date"
                           value={sub.start || ''}
                           onChange={(e) => handleUpdateSubActivity(project.id, sub.id, 'start', e.target.value)}
-                          style={{ width: '100%', padding: '2px 4px', fontSize: '12px', background: '#0f1729', border: '1px solid #1f2937', color: '#e5e7eb' }}
+                          style={{ width: '100%', padding: '2px 4px', fontSize: '12px', backgroundColor: getLightColorById(sub.id, 'start'), border: '1px solid #e5e7eb', color: '#0f172a', borderRadius: '3px' }}
                         />
                       </td>
                       <td style={{ fontSize: '13px' }}>
@@ -1047,14 +1083,14 @@ function ProjectTracker({ projects, setProjects, users, onDocumentClick, docConv
                           type="date"
                           value={sub.end || ''}
                           onChange={(e) => handleUpdateSubActivity(project.id, sub.id, 'end', e.target.value)}
-                          style={{ width: '100%', padding: '2px 4px', fontSize: '12px', background: '#0f1729', border: '1px solid #1f2937', color: '#e5e7eb' }}
+                          style={{ width: '100%', padding: '2px 4px', fontSize: '12px', backgroundColor: getLightColorById(sub.id, 'end'), border: '1px solid #e5e7eb', color: '#0f172a', borderRadius: '3px' }}
                         />
                       </td>
                       <td style={{ fontSize: '13px' }}>
                         <select
                           value={sub.status}
                           onChange={(e) => handleUpdateSubActivity(project.id, sub.id, 'status', e.target.value)}
-                          style={{ width: '100%', padding: '2px 4px', fontSize: '12px', background: '#0f1729', border: '1px solid #1f2937', color: '#e5e7eb' }}
+                          style={{ width: '100%', padding: '2px 4px', fontSize: '12px', backgroundColor: getLightColorById(sub.id, 'status'), border: '1px solid #e5e7eb', color: '#0f172a', borderRadius: '3px' }}
                         >
                           <option>Active</option>
                           <option>Planning</option>
@@ -1177,7 +1213,7 @@ function ProjectTracker({ projects, setProjects, users, onDocumentClick, docConv
                                   return p;
                                 }));
                               }}
-                              style={{ flex: 1, padding: '2px 4px', fontSize: '11px', background: '#0a0f1a', border: '1px solid #1f2937', color: '#9ca3af' }}
+                              style={{ flex: 1, padding: '2px 4px', fontSize: '11px', backgroundColor: getLightColorById(nestedSub.id, 'name'), border: '1px solid #e5e7eb', color: '#0f172a', borderRadius: '3px' }}
                             />
                           </div>
                         </td>
@@ -1202,7 +1238,7 @@ function ProjectTracker({ projects, setProjects, users, onDocumentClick, docConv
                                 return p;
                               }));
                             }}
-                            style={{ width: '100%', padding: '2px 4px', fontSize: '11px', background: '#0a0f1a', border: '1px solid #1f2937', color: '#9ca3af' }}
+                            style={{ width: '100%', padding: '2px 4px', fontSize: '11px', backgroundColor: getLightColorById(nestedSub.id, 'assigned'), border: '1px solid #e5e7eb', color: '#0f172a', borderRadius: '3px' }}
                           />
                         </td>
                         <td style={{ fontSize: '12px' }}>
@@ -1226,7 +1262,7 @@ function ProjectTracker({ projects, setProjects, users, onDocumentClick, docConv
                                 return p;
                               }));
                             }}
-                            style={{ width: '100%', padding: '2px 4px', fontSize: '11px', background: '#0a0f1a', border: '1px solid #1f2937', color: '#9ca3af' }}
+                            style={{ width: '100%', padding: '2px 4px', fontSize: '11px', backgroundColor: getLightColorById(nestedSub.id, 'start'), border: '1px solid #e5e7eb', color: '#0f172a', borderRadius: '3px' }}
                           />
                         </td>
                         <td style={{ fontSize: '12px' }}>
@@ -1250,7 +1286,7 @@ function ProjectTracker({ projects, setProjects, users, onDocumentClick, docConv
                                 return p;
                               }));
                             }}
-                            style={{ width: '100%', padding: '2px 4px', fontSize: '11px', background: '#0a0f1a', border: '1px solid #1f2937', color: '#9ca3af' }}
+                            style={{ width: '100%', padding: '2px 4px', fontSize: '11px', backgroundColor: getLightColorById(nestedSub.id, 'end'), border: '1px solid #e5e7eb', color: '#0f172a', borderRadius: '3px' }}
                           />
                         </td>
                         <td style={{ fontSize: '12px' }}>
@@ -1273,7 +1309,7 @@ function ProjectTracker({ projects, setProjects, users, onDocumentClick, docConv
                                 return p;
                               }));
                             }}
-                            style={{ width: '100%', padding: '2px 4px', fontSize: '11px', background: '#0a0f1a', border: '1px solid #1f2937', color: '#9ca3af' }}
+                            style={{ width: '100%', padding: '2px 4px', fontSize: '11px', backgroundColor: getLightColorById(nestedSub.id, 'status'), border: '1px solid #e5e7eb', color: '#0f172a', borderRadius: '3px' }}
                           >
                             <option>Active</option>
                             <option>Planning</option>

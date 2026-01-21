@@ -4,6 +4,9 @@ import SessionPanel from './components/SessionPanel';
 import GanttPanel from './components/GanttPanel';
 import ProjectTracker from './components/ProjectTracker';
 import PreviewPanel from './components/PreviewPanel';
+import ChatPanel from './components/ChatPanel';
+import AIAnalysisPage from './components/AIAnalysisPage';
+import DocumentsManager from './components/DocumentsManager';
 import sessionService from './services/sessionService';
 import './firebase'; // Initialize Firebase on app load
 
@@ -14,9 +17,14 @@ function App() {
   const [currentSession, setCurrentSession] = useState(null);
   const [leftCollapsed, setLeftCollapsed] = useState(false);
   const [rightCollapsed, setRightCollapsed] = useState(false);
-  const [ganttCollapsed, setGanttCollapsed] = useState(false);
+  const [rightSectionHidden, setRightSectionHidden] = useState(false); // Hide entire right section
+  const [chatCollapsed, setChatCollapsed] = useState(false);
+  const [defects, setDefects] = useState([]);
+  const [uploadedDocuments, setUploadedDocuments] = useState([]); // Track uploaded documents
   const [documentToPreview, setDocumentToPreview] = useState(null);
   const [docConversions, setDocConversions] = useState({}); // { [docId]: { status, pdfDataUrl } }
+  const [showAIAnalysisPage, setShowAIAnalysisPage] = useState(false); // New state for AI page
+  const [showDocumentsManager, setShowDocumentsManager] = useState(false); // New state for documents manager
 
   // Load initial data from Firebase/localStorage
   useEffect(() => {
@@ -37,6 +45,11 @@ function App() {
     
     loadInitialData();
   }, []);
+
+  // Log defects for debugging
+  useEffect(() => {
+    console.log('Defects updated:', defects.length, 'defects loaded');
+  }, [defects]);
 
   // Save users to Firebase/localStorage whenever they change
   useEffect(() => {
@@ -156,7 +169,7 @@ function App() {
     }, 1000); // Debounce: wait 1 second after last change before saving
 
     return () => clearTimeout(autoSaveTimer);
-  }, [projects, currentSession]);
+  }, [projects, currentSession, sanitizeProjectsForSave]);
 
   const handleSaveSession = async (sessionName) => {
     // Save sanitized project objects to avoid payload/quota limits
@@ -254,6 +267,51 @@ function App() {
 
   return (
     <>
+      {/* Show AI Analysis Page, Documents Manager, or Main Dashboard */}
+      {showDocumentsManager ? (
+        <div style={{
+          display: 'flex',
+          flexDirection: 'column',
+          height: '100vh',
+          background: '#f8fafc'
+        }}>
+          <div style={{
+            padding: '10px 20px',
+            background: 'linear-gradient(135deg, #1e293b, #0f172a)',
+            borderBottom: '2px solid #334155',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '12px'
+          }}>
+            <button
+              onClick={() => setShowDocumentsManager(false)}
+              style={{
+                padding: '8px 12px',
+                background: 'rgba(255, 255, 255, 0.1)',
+                color: 'white',
+                border: 'none',
+                borderRadius: '6px',
+                cursor: 'pointer',
+                fontWeight: '600',
+                fontSize: '14px'
+              }}
+            >
+              ← Back
+            </button>
+          </div>
+          <div style={{ flex: 1, overflow: 'auto' }}>
+            <DocumentsManager />
+          </div>
+        </div>
+      ) : showAIAnalysisPage ? (
+        <AIAnalysisPage 
+          defects={defects}
+          projects={projects}
+          uploadedDocuments={uploadedDocuments}
+          onBack={() => setShowAIAnalysisPage(false)}
+        />
+      ) : (
+      <>
       {/* Top Navigation Bar */}
       <div style={{ 
         position: 'fixed', 
@@ -296,8 +354,8 @@ function App() {
             target="_blank" 
             rel="noopener noreferrer"
             style={{ 
-              padding: '8px 16px', 
-              background: 'linear-gradient(135deg, #8b5cf6, #7c3aed)', 
+              padding: '10px 20px', 
+              background: 'linear-gradient(135deg, #a855f7, #9333ea)', 
               color: 'white', 
               border: 'none', 
               borderRadius: '8px', 
@@ -307,11 +365,20 @@ function App() {
               textDecoration: 'none', 
               display: 'flex', 
               alignItems: 'center', 
+              justifyContent: 'center',
               gap: '6px',
-              transition: 'transform 0.2s'
+              minWidth: '160px',
+              transition: 'all 0.2s',
+              boxShadow: '0 2px 8px rgba(168, 85, 247, 0.4)'
             }}
-            onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.05)'}
-            onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.transform = 'scale(1.05)';
+              e.currentTarget.style.boxShadow = '0 4px 12px rgba(168, 85, 247, 0.6)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.transform = 'scale(1)';
+              e.currentTarget.style.boxShadow = '0 2px 8px rgba(168, 85, 247, 0.4)';
+            }}
           >
             🤖 TeachAI
           </a>
@@ -320,8 +387,8 @@ function App() {
             target="_blank" 
             rel="noopener noreferrer"
             style={{ 
-              padding: '8px 16px', 
-              background: 'linear-gradient(135deg, #7e22ce, #6366f1)', 
+              padding: '10px 20px', 
+              background: 'linear-gradient(135deg, #6366f1, #4f46e5)', 
               color: 'white', 
               border: 'none', 
               borderRadius: '8px', 
@@ -331,20 +398,128 @@ function App() {
               textDecoration: 'none', 
               display: 'flex', 
               alignItems: 'center', 
+              justifyContent: 'center',
               gap: '6px',
-              transition: 'transform 0.2s'
+              minWidth: '160px',
+              transition: 'all 0.2s',
+              boxShadow: '0 2px 8px rgba(99, 102, 241, 0.4)'
             }}
-            onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.05)'}
-            onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.transform = 'scale(1.05)';
+              e.currentTarget.style.boxShadow = '0 4px 12px rgba(99, 102, 241, 0.6)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.transform = 'scale(1)';
+              e.currentTarget.style.boxShadow = '0 2px 8px rgba(99, 102, 241, 0.4)';
+            }}
           >
-            🔄 AI Workflow Tool
+            🔄 AI Workflow
           </a>
+          <button
+            onClick={() => setRightSectionHidden(!rightSectionHidden)}
+            title={rightSectionHidden ? 'Show right panel' : 'Hide right panel'}
+            style={{
+              padding: '10px 20px',
+              background: 'linear-gradient(135deg, #ec4899, #db2777)',
+              color: 'white',
+              border: 'none',
+              borderRadius: '8px',
+              cursor: 'pointer',
+              fontWeight: 600,
+              fontSize: '14px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '6px',
+              minWidth: '160px',
+              transition: 'all 0.2s',
+              boxShadow: '0 2px 8px rgba(236, 72, 153, 0.4)'
+            }}
+            onMouseEnter={(e) => {
+              e.target.style.transform = 'scale(1.05)';
+              e.target.style.boxShadow = '0 4px 12px rgba(236, 72, 153, 0.6)';
+            }}
+            onMouseLeave={(e) => {
+              e.target.style.transform = 'scale(1)';
+              e.target.style.boxShadow = '0 2px 8px rgba(236, 72, 153, 0.4)';
+            }}
+          >
+            {rightSectionHidden ? '▶ Show' : '◀ Hide'}
+          </button>
+          <button
+            onClick={() => setShowAIAnalysisPage(true)}
+            title="Open AI Data Analyst"
+            style={{
+              padding: '10px 20px',
+              background: (defects.length > 0 || uploadedDocuments.length > 0 || projects.length > 0) ? 'linear-gradient(135deg, #8b5cf6, #7c3aed)' : 'linear-gradient(135deg, #6b7280, #4b5563)',
+              color: 'white',
+              border: 'none',
+              borderRadius: '8px',
+              cursor: (defects.length > 0 || uploadedDocuments.length > 0 || projects.length > 0) ? 'pointer' : 'not-allowed',
+              fontWeight: 600,
+              fontSize: '14px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '6px',
+              minWidth: '160px',
+              transition: 'all 0.2s',
+              boxShadow: (defects.length > 0 || uploadedDocuments.length > 0 || projects.length > 0) ? '0 2px 8px rgba(139, 92, 246, 0.4)' : 'none',
+              opacity: (defects.length > 0 || uploadedDocuments.length > 0 || projects.length > 0) ? 1 : 0.6
+            }}
+            disabled={defects.length === 0 && uploadedDocuments.length === 0 && projects.length === 0}
+            onMouseEnter={(e) => {
+              if (defects.length > 0 || uploadedDocuments.length > 0 || projects.length > 0) {
+                e.target.style.transform = 'scale(1.05)';
+                e.target.style.boxShadow = '0 4px 12px rgba(139, 92, 246, 0.6)';
+              }
+            }}
+            onMouseLeave={(e) => {
+              if (defects.length > 0 || uploadedDocuments.length > 0 || projects.length > 0) {
+                e.target.style.transform = 'scale(1)';
+                e.target.style.boxShadow = '0 2px 8px rgba(139, 92, 246, 0.4)';
+              }
+            }}
+          >
+            🤖 AI Analyst
+          </button>
+          <button
+            onClick={() => setShowDocumentsManager(true)}
+            title="Open Documents Manager"
+            style={{
+              padding: '10px 20px',
+              background: 'linear-gradient(135deg, #06b6d4, #0891b2)',
+              color: 'white',
+              border: 'none',
+              borderRadius: '8px',
+              cursor: 'pointer',
+              fontWeight: 600,
+              fontSize: '14px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '6px',
+              minWidth: '160px',
+              transition: 'all 0.2s',
+              boxShadow: '0 2px 8px rgba(6, 182, 212, 0.4)'
+            }}
+            onMouseEnter={(e) => {
+              e.target.style.transform = 'scale(1.05)';
+              e.target.style.boxShadow = '0 4px 12px rgba(6, 182, 212, 0.6)';
+            }}
+            onMouseLeave={(e) => {
+              e.target.style.transform = 'scale(1)';
+              e.target.style.boxShadow = '0 2px 8px rgba(6, 182, 212, 0.4)';
+            }}
+          >
+            📚 Documents
+          </button>
         </div>
       </div>
 
-      <div className="dashboard" style={{ marginTop: '65px', paddingTop: '10px' }}>
-        {/* Left Panel - Users & Sessions */}
-        <div>
+      <div className="dashboard" style={{ marginTop: '50px' }}>
+        {/* Left Panel - Users, Sessions & Chat */}
+        <div style={{ width: '270px', display: 'flex', flexDirection: 'column', gap: '12px', flexShrink: 0, overflow: 'auto' }}>
           <UserPanel
             users={users}
             setUsers={setUsers}
@@ -352,48 +527,102 @@ function App() {
             setCollapsed={setLeftCollapsed}
           />
           {!leftCollapsed && (
-            <div className="panel left-panel" style={{ marginTop: '12px' }}>
+            <div className="panel left-panel">
               <SessionPanel
                 sessions={sessions}
                 onSave={handleSaveSession}
                 onLoad={handleLoadSession}
                 currentSession={currentSession}
                 onImportWorkflow={handleImportWorkflow}
+                onImportDefects={setDefects}
+                uploadedDocuments={uploadedDocuments}
+                setUploadedDocuments={setUploadedDocuments}
               />
             </div>
           )}
-        </div>
-
-        {/* Center Column - Gantt & Tracker */}
-        <div className="center-column">
-          <GanttPanel
+          <ChatPanel
+            defects={defects}
             projects={projects}
-            collapsed={ganttCollapsed}
-            setCollapsed={setGanttCollapsed}
-          />
-
-          <ProjectTracker
-            projects={projects}
-            setProjects={setProjects}
-            users={users}
-            onDocumentClick={setDocumentToPreview}
-            docConversions={docConversions}
+            uploadedDocuments={uploadedDocuments}
+            collapsed={chatCollapsed}
+            setCollapsed={setChatCollapsed}
           />
         </div>
+
+        {/* Center - Gantt Chart & Tracker */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', flex: 1, minWidth: 0, overflow: 'visible' }}>
+          <div style={{ flexShrink: 0 }}>
+            <GanttPanel
+              projects={projects}
+            />
+          </div>
+          
+          <div style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
+            <ProjectTracker
+              projects={projects}
+              setProjects={setProjects}
+              users={users}
+              onDocumentClick={setDocumentToPreview}
+              docConversions={docConversions}
+            />
+          </div>
+        </div>
+
+        {/* Right Panel - Preview */}
+        {!rightSectionHidden && (
+          <div style={{ width: '360px', display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
+            <PreviewPanel
+              collapsed={rightCollapsed}
+              setCollapsed={setRightCollapsed}
+              documentToPreview={documentToPreview}
+              docConversions={docConversions}
+              updateDocConversion={updateDocConversion}
+              persistConvertedPdf={persistConvertedPdf}
+            />
+          </div>
+        )}
       </div>
-
-      {/* Collapse button for preview panel */}
-      {/* Removed - using horizontal resize handle on PreviewPanel instead */}
-
-      {/* Right Panel - Preview - Fixed to right side */}
-      <PreviewPanel
-        collapsed={rightCollapsed}
-        setCollapsed={setRightCollapsed}
-        documentToPreview={documentToPreview}
-        docConversions={docConversions}
-        updateDocConversion={updateDocConversion}
-        persistConvertedPdf={persistConvertedPdf}
-      />
+      
+      {/* Hide/Show right section button */}
+      {rightSectionHidden && (
+        <button
+          onClick={() => setRightSectionHidden(false)}
+          title="Show right panel"
+          style={{
+            position: 'fixed',
+            right: '12px',
+            top: '50%',
+            transform: 'translateY(-50%)',
+            width: '32px',
+            height: '60px',
+            background: 'linear-gradient(135deg, #667eea, #764ba2)',
+            color: 'white',
+            border: 'none',
+            borderRadius: '6px',
+            cursor: 'pointer',
+            fontSize: '20px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+            zIndex: 100,
+            transition: 'all 0.2s',
+            padding: 0
+          }}
+          onMouseEnter={(e) => {
+            e.target.style.transform = 'translateY(-50%) scale(1.1)';
+            e.target.style.boxShadow = '0 6px 16px rgba(0, 0, 0, 0.2)';
+          }}
+          onMouseLeave={(e) => {
+            e.target.style.transform = 'translateY(-50%) scale(1)';
+            e.target.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.15)';
+          }}
+        >
+          ◀
+        </button>
+      )}
+      </>
+      )}
     </>
   );
 }

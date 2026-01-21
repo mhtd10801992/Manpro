@@ -17,6 +17,7 @@ function PreviewPanel({ collapsed, setCollapsed, documentToPreview, docConversio
   const panelRef = useRef(null);
   const [converting, setConverting] = useState(false);
   const [convertError, setConvertError] = useState('');
+  const [isExpanded, setIsExpanded] = useState(false);
 
   // Update preview when documentToPreview changes
   useEffect(() => {
@@ -192,6 +193,22 @@ function PreviewPanel({ collapsed, setCollapsed, documentToPreview, docConversio
     document.body.style.userSelect = 'none';
   };
 
+  if (isExpanded && !collapsed) {
+    return (
+      <div style={{position:'fixed',top:0,left:0,right:0,bottom:0,background:'linear-gradient(135deg, #fce7f3 0%, #dbeafe 25%, #dcfce7 50%, #fef3c7 75%, #f3e8ff 100%)',zIndex:1000,display:'flex',flexDirection:'column'}}>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'16px 24px',background:'rgba(255,255,255,0.95)',borderBottom:'1px solid #e5e7eb',flexShrink:0}}>
+          <h2 style={{margin:0,fontSize:'18px',fontWeight:600,color:'#1f2937'}}>{documentName || 'Preview'}</h2>
+          <button onClick={()=>setIsExpanded(false)} style={{background:'#f3f4f6',border:'1px solid #d1d5db',borderRadius:'6px',padding:'8px 12px',cursor:'pointer',fontSize:'14px',color:'#374151'}}>✕ Close</button>
+        </div>
+        <div style={{flex:1,display:'flex',alignItems:'center',justifyContent:'center',padding:'24px'}}>
+          <div style={{width:'90%',height:'100%',maxWidth:'1400px',background:'#fff',borderRadius:'12px',boxShadow:'0 20px 60px rgba(0,0,0,0.15)',padding:'20px',overflow:'auto'}}>
+            {previewType==='pdf'&&previewSrc?<iframe src={previewSrc} title="PDF" style={{width:'100%',height:'100%',border:'none',borderRadius:'8px'}} />:previewType==='ppt'&&previewSrc?<iframe src={previewSrc} title="PPT" style={{width:'100%',height:'100%',border:'none',borderRadius:'8px'}} allowFullScreen />:<p style={{color:'#6b7280',textAlign:'center'}}>Click a document to preview</p>}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div 
       ref={panelRef}
@@ -205,72 +222,9 @@ function PreviewPanel({ collapsed, setCollapsed, documentToPreview, docConversio
       {!collapsed && (
         <>
           <div className="preview-resize-handle" onMouseDown={handleVerticalMouseDown} />
-          <div style={{ padding: '8px', borderBottom: '1px solid #e5e7eb' }}>
-            <div style={{ display: 'flex', gap: '6px', alignItems: 'center', marginBottom: '8px' }}>
-              <input
-                type="text"
-                placeholder="SharePoint or OneDrive PPT URL"
-                value={sharePointUrl}
-                onChange={(e) => setSharePointUrl(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleLoadSharePointPreview()}
-                style={{ fontSize: '11px', flex: 1, padding: '6px', borderRadius: '4px', border: '1px solid #d1d5db' }}
-              />
-              <button 
-                onClick={handleLoadSharePointPreview}
-                style={{ fontSize: '11px', padding: '6px 10px' }}
-              >
-                Load
-              </button>
-            </div>
-            {previewType === 'thumbnail' && baseSharePointUrl && (
-              <div style={{ display: 'flex', gap: '6px', alignItems: 'center', justifyContent: 'center' }}>
-                <button 
-                  onClick={handlePreviousSlide}
-                  disabled={currentSlide <= 1}
-                  style={{ 
-                    fontSize: '11px', 
-                    padding: '4px 8px',
-                    opacity: currentSlide <= 1 ? 0.5 : 1,
-                    cursor: currentSlide <= 1 ? 'not-allowed' : 'pointer'
-                  }}
-                >
-                  ← Prev
-                </button>
-                <span style={{ fontSize: '11px', color: '#6b7280' }}>
-                  Slide {currentSlide} / {totalSlides}
-                </span>
-                <button 
-                  onClick={handleNextSlide}
-                  disabled={currentSlide >= totalSlides}
-                  style={{ 
-                    fontSize: '11px', 
-                    padding: '4px 8px',
-                    opacity: currentSlide >= totalSlides ? 0.5 : 1,
-                    cursor: currentSlide >= totalSlides ? 'not-allowed' : 'pointer'
-                  }}
-                >
-                  Next →
-                </button>
-                <input
-                  type="number"
-                  min="1"
-                  max={totalSlides}
-                  value={totalSlides}
-                  onChange={(e) => setTotalSlides(Math.max(1, parseInt(e.target.value) || 1))}
-                  placeholder="Total"
-                  style={{ 
-                    fontSize: '11px', 
-                    padding: '4px 6px', 
-                    width: '60px',
-                    borderRadius: '4px',
-                    border: '1px solid #d1d5db'
-                  }}
-                  title="Set total slides"
-                />
-              </div>
-            )}
+          <div style={{position:'absolute',top:'8px',right:'8px',zIndex:100}}>
+            <button onClick={()=>setIsExpanded(true)} title="Expand to fullscreen" style={{background:'#ecfdf5',border:'1px solid #10b981',borderRadius:'6px',padding:'6px 10px',cursor:'pointer',fontSize:'13px',color:'#10b981',fontWeight:500,transition:'all 0.2s'}} onMouseEnter={(e)=>{e.target.style.background='#d1fae5'}} onMouseLeave={(e)=>{e.target.style.background='#ecfdf5'}}>⛶ Expand</button>
           </div>
-
           <div className="preview-body">
             {documentName && (
               <p style={{ fontSize: '12px', color: '#6b7280', margin: '0 0 8px 0', textAlign: 'center' }}>

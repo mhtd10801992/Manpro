@@ -3,215 +3,268 @@ import Gantt from 'frappe-gantt';
 import 'frappe-gantt/dist/frappe-gantt.css';
 import ganttService from '../services/ganttService';
 
-function GanttPanel({ projects, collapsed, setCollapsed }) {
-  const ganttRef = useRef(null);
+function GanttPanel({ projects }) {
+  const scrollContainerRef = useRef(null);
+  const ganttContainerRef = useRef(null);
   const ganttInstanceRef = useRef(null);
-  const [height, setHeight] = useState(380);
   const [viewMode, setViewMode] = useState('Day');
-  const isDragging = useRef(false);
-  const panelRef = useRef(null);
+  const [error, setError] = useState(null);
+  const [zoom, setZoom] = useState(1);
+  const [isCollapsed, setIsCollapsed] = useState(false);
 
-  useEffect(() => {
-    const handleMouseMove = (e) => {
-      if (!isDragging.current) return;
-      
-      const newHeight = e.clientY - 75; // 75 = top offset (50px nav + 15px padding + 10px margin)
-      
-      if (newHeight >= 120 && newHeight <= 600) {
-        setHeight(newHeight);
-      }
-    };
+  // Handle fit to view
+  const handleFitToView = () => {
+    if (!ganttContainerRef.current || !scrollContainerRef.current) return;
 
-    const handleMouseUp = () => {
-      isDragging.current = false;
-      document.body.style.cursor = '';
-      document.body.style.userSelect = '';
-    };
+    const svg = ganttContainerRef.current.querySelector('svg');
+    if (!svg) return;
 
-    document.addEventListener('mousemove', handleMouseMove);
-    document.addEventListener('mouseup', handleMouseUp);
-
-    return () => {
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
-    };
-  }, []);
-
-  const handleMouseDown = () => {
-    isDragging.current = true;
-    document.body.style.cursor = 'ns-resize';
-    document.body.style.userSelect = 'none';
+    const containerHeight = scrollContainerRef.current.clientHeight;
+    const svgHeight = svg.getBBox().height;
+    
+    if (svgHeight > 0) {
+      const scale = Math.min(1, containerHeight / (svgHeight + 40));
+      setZoom(scale);
+    }
   };
 
+  // Handle wheel zoom
+  const handleWheelZoom = (e) => {
+    if (e.altKey) {
+      e.preventDefault();
+      const delta = e.deltaY > 0 ? 0.9 : 1.1;
+      setZoom(prev => Math.max(0.3, Math.min(2, prev * delta)));
+    }
+  };
+
+  // Initialize and update Gantt chart when projects change
   useEffect(() => {
-    if (collapsed || !projects.length || !ganttRef.current) {
+    if (!ganttContainerRef.current || !projects || projects.length === 0) {
       return;
     }
 
-    let tasks = ganttService.prepareGanttTasks(projects);
-    
-    // Ensure minimum 10 rows for better visibility
-    const today = new Date().toISOString().slice(0, 10);
-    const minRows = 10;
-    while (tasks.length < minRows) {
-      tasks.push({
-        id: `placeholder-${tasks.length + 1}`,
-        name: '',
-        start: today,
-        end: today,
-        progress: 0,
-        custom_class: 'placeholder-task'
-      });
-    }
-
     try {
-      // Clear previous instance
-      if (ganttInstanceRef.current) {
-        ganttRef.current.innerHTML = '';
-      }
-
-      ganttInstanceRef.current = new Gantt(ganttRef.current, tasks, {
-        view_mode: viewMode,
-        date_format: 'YYYY-MM-DD',
-        bar_height: 28,
-        bar_corner_radius: 3,
-        padding: 18,
-        custom_popup_html: function(task) {
-          const isSubTask = task.custom_class === 'sub-task';
-          return `
-            <div class="gantt-popup">
-              <div style="font-weight: 600; color: ${isSubTask ? '#10b981' : '#3b82f6'}">${task.name}</div>
-              <div style="font-size: 12px; margin-top: 4px;">${task.start} → ${task.end}</div>
-              <div style="font-size: 12px; margin-top: 2px;">Progress: ${task.progress}%</div>
-            </div>
-          `;
-        },
-        on_click: (task) => console.log('Task clicked:', task),
-        on_date_change: (task, start, end) => console.log('Date changed:', task, start, end)
-      });
-
-      // Apply custom classes to bars after rendering
-      setTimeout(() => {
-        tasks.forEach((task) => {
-          if (task.custom_class) {
-            const barElement = ganttRef.current?.querySelector(`[data-id="${task.id}"]`);
-            if (barElement) {
-              barElement.classList.add(task.custom_class);
-            }
-          }
-        });
-      }, 100);
-    } catch (err) {
-      console.error('Gantt render error:', err);
-      if (ganttRef.current) {
-        ganttRef.current.textContent = 'Failed to render Gantt: ' + err.message;
-      }
-    }
-  }, [projects, collapsed, viewMode]);
-
-  const handleViewModeChange = (mode) => {
-    setViewMode(mode);
-    if (ganttInstanceRef.current && ganttInstanceRef.current.change_view_mode) {
-      ganttInstanceRef.current.change_view_mode(mode);
-    }
-  };
-
-  const downloadGanttChart = async () => {
-    try {
-      const { default: html2canvas } = await import('html2canvas');
-      const ganttElement = ganttRef.current;
+      // Prepare tasks from projects
+      const tasks = ganttService.prepareGanttTasks(projects);
       
-      if (!ganttElement) {
-        alert('Gantt chart not found');
+      if (!tasks || tasks.length === 0) {
+        setError('No tasks available to display');
         return;
       }
 
-      // Capture the gantt chart as an image
-      const canvas = await html2canvas(ganttElement, {
-        backgroundColor: '#0f172a',
-        scale: 2,
-        allowTaint: true,
-        useCORS: true
+      // Clear previous instance
+      if (ganttInstanceRef.current) {
+        ganttContainerRef.current.innerHTML = '';
+      }
+
+      // Create new Gantt instance
+      ganttInstanceRef.current = new Gantt(ganttContainerRef.current, tasks, {
+        view_mode: viewMode,
+        date_format: 'YYYY-MM-DD',
+        bar_height: 24,
+        bar_corner_radius: 4,
+        padding: 18,
+        custom_popup_html: (task) => {
+          return `
+            <div style="padding: 8px 12px; background: white; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.15);">
+              <div style="font-weight: 600; color: #1f2937; margin-bottom: 4px;">${task.name}</div>
+              <div style="font-size: 12px; color: #6b7280;">${task.start} → ${task.end}</div>
+              <div style="font-size: 12px; color: #6b7280; margin-top: 2px;">Progress: ${task.progress}%</div>
+            </div>
+          `;
+        },
+        on_click: (task) => {
+          console.log('Task clicked:', task.name);
+        },
+        on_date_change: (task, start, end) => {
+          console.log('Date changed:', task.name, start, end);
+        }
       });
 
-      // Create download link
-      const link = document.createElement('a');
-      link.href = canvas.toDataURL('image/png');
-      link.download = `gantt-chart-${new Date().toISOString().split('T')[0]}.png`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-
-      console.log('Gantt chart downloaded successfully');
-    } catch (error) {
-      console.error('Failed to download Gantt chart:', error);
-      alert('Failed to download Gantt chart. Make sure html2canvas is installed.');
+      setError(null);
+      setZoom(1);
+    } catch (err) {
+      console.error('Gantt render error:', err);
+      setError('Failed to render chart: ' + err.message);
     }
-  };
+  }, [projects, viewMode]);
+
+  // Apply zoom transform to SVG
+  useEffect(() => {
+    const svg = ganttContainerRef.current?.querySelector('svg');
+    if (svg) {
+      svg.style.transform = `scale(${zoom})`;
+      svg.style.transformOrigin = 'top left';
+      svg.style.transition = 'transform 0.1s ease';
+    }
+  }, [zoom]);
+
 
   return (
-    <div ref={panelRef} id="ganttPanel" className={collapsed ? 'collapsed' : ''} style={{ height: collapsed ? '36px' : `${height}px` }}>
-      <div className="panel-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-        <h3>Gantt Chart</h3>
-        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-          {!collapsed && (
-            <>
-              <select
-                value={viewMode}
-                onChange={(e) => handleViewModeChange(e.target.value)}
-                style={{
-                  padding: '6px 10px',
-                  borderRadius: '6px',
-                  border: '1px solid #374151',
-                  background: '#020617',
-                  color: '#e5e7eb',
-                  fontSize: '13px',
-                  cursor: 'pointer'
-                }}
-              >
-                <option value="Day">Daily View</option>
-                <option value="Week">Weekly View</option>
-                <option value="Month">Monthly View</option>
-                <option value="Year">Yearly View</option>
-              </select>
-              <button
-                onClick={downloadGanttChart}
-                title="Download Gantt chart as image"
-                style={{
-                  padding: '6px 12px',
-                  borderRadius: '6px',
-                  border: '1px solid #374151',
-                  background: '#1e40af',
-                  color: '#e5e7eb',
-                  fontSize: '13px',
-                  cursor: 'pointer',
-                  fontWeight: 500,
-                  transition: 'all 0.2s'
-                }}
-                onMouseEnter={(e) => e.target.style.background = '#1e3a8a'}
-                onMouseLeave={(e) => e.target.style.background = '#1e40af'}
-              >
-                📥 Download
-              </button>
-            </>
-          )}
+    <div style={{
+      border: '1px solid #e5e7eb',
+      borderRadius: '8px',
+      background: '#ffffff',
+      margin: '12px',
+      display: 'flex',
+      flexDirection: 'column',
+      height: isCollapsed ? 'auto' : '500px',
+      maxHeight: isCollapsed ? 'auto' : '80vh',
+      boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)',
+      transition: 'all 0.3s ease'
+    }}>
+      {/* Header Controls */}
+      <div style={{ 
+        padding: '12px 16px',
+        borderBottom: isCollapsed ? 'none' : '1px solid #e5e7eb',
+        display: 'flex',
+        gap: '8px',
+        alignItems: 'center',
+        flexShrink: 0,
+        background: '#ffffff',
+        justifyContent: 'space-between'
+      }}>
+        <div style={{display:'flex',gap:'8px',alignItems:'center'}}>
+          <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600, color: '#1f2937' }}>
+            Gantt Chart
+          </h3>
           <button
-            id="showGanttBtn"
-            className="secondary"
-            onClick={() => setCollapsed(!collapsed)}
+            onClick={() => setIsCollapsed(!isCollapsed)}
+            title={isCollapsed ? 'Expand chart' : 'Collapse chart'}
+            style={{
+              background: isCollapsed ? '#eff6ff' : '#f3f4f6',
+              border: '1px solid ' + (isCollapsed ? '#3b82f6' : '#d1d5db'),
+              borderRadius: '6px',
+              padding: '4px 10px',
+              cursor: 'pointer',
+              fontSize: '12px',
+              color: isCollapsed ? '#3b82f6' : '#6b7280',
+              fontWeight: 500,
+              transition: 'all 0.2s'
+            }}
+            onMouseEnter={(e) => {
+              e.target.style.background = isCollapsed ? '#dbeafe' : '#e5e7eb';
+            }}
+            onMouseLeave={(e) => {
+              e.target.style.background = isCollapsed ? '#eff6ff' : '#f3f4f6';
+            }}
           >
-            {collapsed ? 'Show Gantt' : 'Hide Gantt'}
+            {isCollapsed ? '▶ Expand' : '▼ Collapse'}
           </button>
         </div>
+        
+        {!isCollapsed && (
+          <div style={{display:'flex',gap:'8px',alignItems:'center'}}>
+            {['Day', 'Week', 'Month'].map((mode) => (
+              <button
+                key={mode}
+                onClick={() => setViewMode(mode)}
+                style={{
+                  padding: '6px 12px',
+                  fontSize: '13px',
+                  borderRadius: '6px',
+                  border: viewMode === mode ? '1px solid #3b82f6' : '1px solid #d1d5db',
+                  background: viewMode === mode ? '#eff6ff' : '#ffffff',
+                  color: viewMode === mode ? '#3b82f6' : '#6b7280',
+                  cursor: 'pointer',
+                  fontWeight: viewMode === mode ? 600 : 400,
+                  transition: 'all 0.2s'
+                }}
+              >
+                {mode}
+              </button>
+            ))}
+
+            <button
+              onClick={handleFitToView}
+              title="Fit entire chart to viewport"
+              style={{
+                padding: '6px 12px',
+                fontSize: '13px',
+                borderRadius: '6px',
+                border: '1px solid #10b981',
+                background: '#ecfdf5',
+                color: '#10b981',
+                cursor: 'pointer',
+                fontWeight: 500,
+                transition: 'all 0.2s',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px'
+              }}
+              onMouseEnter={(e) => {
+                e.target.style.background = '#d1fae5';
+                e.target.style.borderColor = '#059669';
+              }}
+              onMouseLeave={(e) => {
+                e.target.style.background = '#ecfdf5';
+                e.target.style.borderColor = '#10b981';
+              }}
+            >
+              ⛶ Fit
+            </button>
+          </div>
+        )}
       </div>
 
-      {!collapsed && (
-        <>
-          <div ref={ganttRef} id="ganttWrapper" className="gantt-container">
-            {!projects.length && 'No project data to build Gantt.'}
-          </div>
-          <div className="gantt-handle" onMouseDown={handleMouseDown} />
-        </>
+      {isCollapsed ? (
+        <div style={{ padding: '16px', textAlign: 'center', color: '#6b7280', fontSize: '14px' }}>
+          <p style={{ margin: 0 }}>Chart collapsed • {projects?.length || 0} project(s)</p>
+        </div>
+      ) : (
+        <div 
+          ref={scrollContainerRef}
+          style={{
+            flex: 1,
+            overflow: 'auto',
+            padding: '16px',
+            background: '#f9fafb'
+          }}
+          onWheel={handleWheelZoom}
+        >
+          {/* Error Message */}
+          {error && (
+            <div style={{
+              padding: '12px',
+              borderRadius: '6px',
+              background: '#fef2f2',
+              border: '1px solid #fecaca',
+              color: '#b91c1c',
+              fontSize: '13px',
+              marginBottom: '12px'
+            }}>
+              {error}
+            </div>
+          )}
+
+          {/* No Projects Message */}
+          {(!projects || projects.length === 0) && (
+            <div style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              height: '300px',
+              color: '#6b7280',
+              fontSize: '14px',
+              textAlign: 'center'
+            }}>
+              <div style={{ marginBottom: '8px', fontSize: '32px' }}>📊</div>
+              <div style={{ fontWeight: 600, marginBottom: '4px' }}>No projects found</div>
+              <div style={{ fontSize: '12px', opacity: 0.7 }}>
+                Add projects in the Project Tracker to see the timeline
+              </div>
+            </div>
+          )}
+
+          <div 
+            ref={ganttContainerRef}
+            style={{
+              minWidth: 'max-content',
+              minHeight: 'max-content'
+            }}
+          />
+        </div>
       )}
     </div>
   );

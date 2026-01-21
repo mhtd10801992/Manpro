@@ -1,0 +1,244 @@
+.data-preview-panel {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.data-preview-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 15px;
+  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+  color: white;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.data-preview-header .collapse-btn {
+  background: none;
+  border: none;
+  color: white;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: opacity 0.2s;
+}
+
+.data-preview-header .collapse-btn:hover {
+  opacity: 0.9;
+}
+
+.data-stats {
+  font-size: 11px;
+  opacity: 0.9;
+  font-weight: 500;
+}
+
+.data-preview-container {
+  padding: 12px;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.data-preview-info {
+  margin-bottom: 12px;
+  padding: 8px;
+  background: #f0f9ff;
+  border-radius: 4px;
+  border-left: 3px solid #3b82f6;
+}
+
+.data-preview-info strong {
+  display: block;
+  font-size: 12px;
+  color: #1e40af;
+  margin-bottom: 6px;
+}
+
+.headers-display {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.header-tag {
+  display: inline-block;
+  padding: 3px 8px;
+  background: #dbeafe;
+  color: #1e40af;
+  border: 1px solid #93c5fd;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 150px;
+}
+
+.data-table-wrapper {
+  overflow-x: auto;
+  margin-bottom: 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 4px;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.data-table thead {
+  background: #f3f4f6;
+  border-bottom: 2px solid #d1d5db;
+  position: sticky;
+  top: 0;
+}
+
+.data-table th {
+  padding: 8px 10px;
+  text-align: left;
+  font-weight: 600;
+  color: #374151;
+  white-space: nowrap;
+  border-right: 1px solid #e5e7eb;
+}
+
+.data-table th:last-child {
+  border-right: none;
+}
+
+.data-table tbody tr {
+  border-bottom: 1px solid #e5e7eb;
+  transition: background-color 0.2s;
+}
+
+.data-table tbody tr:hover {
+  background-color: #f9fafb;
+}
+
+.data-table td {
+  padding: 8px 10px;
+  color: #4b5563;
+  border-right: 1px solid #e5e7eb;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 200px;
+}
+
+.data-table td:last-child {
+  border-right: none;
+}
+
+.data-preview-footer {
+  padding: 8px 0;
+  border-top: 1px solid #e5e7eb;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+}
+
+.row-count {
+  color: #6b7280;
+  padding: 0 8px;
+  font-weight: 500;
+}
+
+.preview-controls {
+  display: flex;
+  gap: 6px;
+  padding: 0 8px;
+}
+
+.show-more-btn,
+.show-less-btn {
+  padding: 4px 8px;
+  background: #dbeafe;
+  color: #1e40af;
+  border: 1px solid #93c5fd;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.show-more-btn:hover,
+.show-less-btn:hover {
+  background: #93c5fd;
+  color: white;
+}
+
+.data-summary {
+  padding: 8px;
+  background: #fef3c7;
+  border-left: 3px solid #f59e0b;
+  border-radius: 3px;
+  font-size: 11px;
+  color: #92400e;
+  margin-top: 8px;
+}
+
+.data-summary strong {
+  display: block;
+  color: #d97706;
+  margin-bottom: 4px;
+}
+
+/* Scrollbar styling */
+.data-preview-container::-webkit-scrollbar {
+  width: 6px;
+}
+
+.data-preview-container::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 3px;
+}
+
+.data-preview-container::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+
+.data-preview-container::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+@media (max-width: 768px) {
+  .data-preview-panel {
+    margin-bottom: 8px;
+  }
+
+  .data-preview-container {
+    max-height: 250px;
+  }
+
+  .data-table {
+    font-size: 10px;
+  }
+
+  .data-table th,
+  .data-table td {
+    padding: 6px 8px;
+    max-width: 100px;
+  }
+
+  .header-tag {
+    max-width: 100px;
+  }
+
+  .data-preview-footer {
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+  }
+}

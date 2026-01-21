@@ -11,6 +11,11 @@ service cloud.firestore {
       allow read, write: if true; // TODO: Add authentication in production
     }
     
+    // Documents collection - direct access
+    match /documents/{documentId} {
+      allow read, write: if true; // TODO: Add authentication in production
+    }
+    
     // ManPro Data - Organized by collection type (legacy structure)
     match /manpro/{collectionType}/{documentId} {
       allow read, write: if true;

@@ -1,0 +1,21 @@
+Date,Name,Severity,Status,Description,Category,Time,Assigned To
+2024-01-15,Login page crashes on mobile,Critical,Open,UI freezes when opening login page on mobile devices,Bug,09:30:00,John Smith
+2024-01-15,Database connection timeout,High,Open,DB queries taking too long during peak hours,Performance,10:15:00,Sarah Johnson
+2024-01-16,Memory leak in data service,High,In Progress,Memory usage increases over time in background service,Memory,08:45:00,Mike Davis
+2024-01-16,CSS styling broken on Firefox,Medium,Open,Some styles not applied correctly on Firefox browser,UI,14:20:00,Emma Wilson
+2024-01-17,User export feature not working,Critical,Closed,CSV export feature now working after fix,Feature,11:00:00,John Smith
+2024-01-17,Email notifications delayed,Medium,In Progress,Notifications being sent 5-10 minutes late,Integration,09:30:00,Tom Brown
+2024-01-18,API rate limiting issue,High,Open,API hits rate limit too quickly for bulk operations,API,16:45:00,Sarah Johnson
+2024-01-18,Search results pagination broken,Medium,Closed,Fixed pagination logic in search results,Bug,10:30:00,Mike Davis
+2024-01-19,Session timeout too short,Low,Open,Users session expires after 15 minutes of inactivity,Configuration,13:15:00,Emma Wilson
+2024-01-19,Dark mode not persisting,Low,Open,Dark mode preference resets on page refresh,Feature,15:50:00,John Smith
+2024-01-20,Payment gateway integration error,Critical,In Progress,SSL certificate issue preventing payments,Integration,08:00:00,Sarah Johnson
+2024-01-20,Slow report generation,High,Open,Reports taking >5 minutes to generate,Performance,11:30:00,Mike Davis
+2024-01-21,Broken dependency in npm,Medium,Closed,Updated npm package to compatible version,Dependency,09:00:00,Tom Brown
+2024-01-21,Cache invalidation issue,High,Open,Old data showing in cache after updates,Data,14:00:00,Emma Wilson
+2024-01-22,Mobile app crashes on startup,Critical,In Progress,App crashes immediately after launch on Android,Bug,07:30:00,John Smith
+2024-01-22,File upload size limit,Medium,Open,Users unable to upload files larger than 50MB,Feature,12:45:00,Sarah Johnson
+2024-01-23,Database query optimization needed,High,Open,SELECT * queries causing performance issues,Performance,10:15:00,Mike Davis
+2024-01-23,CORS headers missing,Critical,Closed,Fixed CORS configuration for API requests,API,16:20:00,Tom Brown
+2024-01-24,Typo in error message,Low,Closed,Fixed grammatical error in user-facing message,Documentation,13:30:00,Emma Wilson
+2024-01-24,Push notification not working,Medium,In Progress,Notifications not triggering on certain devices,Integration,11:00:00,John Smith

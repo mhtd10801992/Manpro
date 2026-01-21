@@ -10,24 +10,22 @@ body {
 }
 
 .dashboard {
-  display: grid;
-  grid-template-columns: 260px 1fr;
+  display: flex;
   gap: 12px;
-  height: 100vh;
+  height: calc(100vh - 62px);
   padding: 12px;
-  padding-right: 364px;
-  transition: padding-right 0.25s ease;
+  overflow: auto;
 }
 
 .panel {
   background: #ffffff;
   border: 1px solid #e5e7eb;
   border-radius: 8px;
-  padding: 14px;
+  padding: 12px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  gap: 10px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
 h3 {
@@ -151,14 +149,14 @@ button.secondary:hover {
   overflow: visible;
   position: fixed;
   right: 12px;
-  top: 62px;
+  top: 77px;
   bottom: 12px;
   transform-origin: right;
   display: flex;
   flex-direction: column;
   align-items: center;
   z-index: 50;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
 .preview-panel.collapsed {
@@ -331,50 +329,79 @@ button.secondary:hover {
   transform: rotate(180deg);
 }
 
-
-
-.gantt-container {
-  margin-top: 10px;
-  min-height: 120px;
-  color: #6b7280;
-  font-size: 13px;
-  padding: 8px;
+#ganttPanel {
+  border: 1px solid #e5e7eb;
   border-radius: 8px;
-  border: 1px dashed #d1d5db;
-  background: #f9fafb;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  height: 240px;
+  min-height: 240px;
+  max-height: 840px;
+  width: 800px;
+  max-width: 1000px;
   overflow: auto;
 }
 
-/* Gantt chart custom styles for main tasks and sub-tasks */
-.gantt-container .bar-wrapper.main-task .bar {
-  fill: #3b82f6 !important;
+#ganttPanel .panel-header {
+  padding: 10px 12px;
+  background: transparent;
+  border-bottom: none;
+  min-height: 40px;
+  flex-shrink: 0;
 }
 
-.gantt-container .bar-wrapper.main-task .bar-progress {
-  fill: #1d4ed8 !important;
+#ganttPanel .panel-header h3 {
+  color: #1f2937;
+  font-weight: 600;
+  font-size: 14px;
+  margin: 0;
 }
 
-.gantt-container .bar-wrapper.sub-task .bar {
-  fill: #10b981 !important;
-  opacity: 0.85;
+.gantt-container {
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  height: 100%;
+  width: 100%;
+  flex: 1 1 auto;
+  color: #6b7280;
+  font-size: 13px;
+  border-radius: 0;
+  border: none;
+  background: #f9fafb;
+  overflow: auto;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
 }
 
-.gantt-container .bar-wrapper.sub-task .bar-progress {
-  fill: #059669 !important;
+.gantt-container .gantt {
+  width: 100%;
+  height: auto;
+  min-height: 100%;
+  max-width: 100%;
+  display: block;
+  overflow: visible;
+  margin: 0;
+  padding: 0;
 }
 
-.gantt-container .bar-wrapper.sub-task .bar-label {
-  font-size: 11px;
-  fill: #1f2937;
-}
-
-.gantt-container .bar-wrapper.placeholder-task {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.gantt-container .bar-wrapper.placeholder-task .bar {
-  fill: transparent !important;
+.gantt-container .gantt svg {
+  display: block;
+  width: auto;
+  height: auto;
+  min-height: 180px;
+  max-width: none;
+  max-height: 100%;
+  overflow: visible;
+  margin: 0;
+  padding: 0;
 }
 
 .upload-progress {
@@ -398,8 +425,25 @@ button.secondary:hover {
   flex-direction: column;
   gap: 12px;
   height: 100%;
-  padding-top: var(--gantt-height, 280px);
-  padding-bottom: var(--tracker-height, 300px);
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.center-column::-webkit-scrollbar {
+  width: 6px;
+}
+
+.center-column::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.center-column::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 6px;
+}
+
+.center-column::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
 }
 
 .center-panel {
@@ -526,11 +570,6 @@ button.secondary:hover {
   background: rgba(0, 0, 0, 0.08);
 }
 
-#ganttPanel.collapsed {
-  height: 36px;
-  overflow: visible;
-}
-
 #ganttWrapper {
   flex: 1 1 auto;
   overflow: auto;
@@ -564,4 +603,27 @@ button.secondary:hover {
     left: 12px;
     right: 12px;
   }
+}
+
+/* Loading spinner animation */
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.loading-spinner {
+  border: 3px solid #f3f4f6;
+  border-top: 3px solid #3b82f6;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  animation: spin 1s linear infinite;
+  margin: 0 auto;
+}
+
+.loading-text {
+  text-align: center;
+  color: #6b7280;
+  font-size: 14px;
+  margin-top: 8px;
 }
